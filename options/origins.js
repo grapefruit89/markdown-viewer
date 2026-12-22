@@ -15,9 +15,7 @@ var Origins = () => {
   var state = Object.assign({}, defaults)
 
   chrome.extension.isAllowedFileSchemeAccess((isAllowedAccess) => {
-    state.file = /Firefox/.test(navigator.userAgent)
-      ? true // ff: `Allow access to file URLs` option isn't available
-      : isAllowedAccess
+    state.file = isAllowedAccess
     m.redraw()
   })
 
@@ -46,9 +44,6 @@ var Origins = () => {
         return
       }
       var origin = all ? '*://*' : `${state.scheme}://${state.domain}`
-      if (/Firefox/.test(navigator.userAgent) && /:\d{2,4}/.test(origin)) {
-        origin = origin.replace(/(:\d{2,4})/, '')
-      }
       chrome.permissions.request({origins: [`${origin}/*`]}, (granted) => {
         if (granted) {
           chrome.runtime.sendMessage({message: 'origin.add', origin})

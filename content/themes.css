@@ -295,3 +295,87 @@
 ._theme-vanilla pre {
   margin-bottom: 10px;
 }
+
+/*---------------------------------------------------------------------------*/
+/*mdv polish: anchor, toc/sidebar, tables*/
+
+/*anchor: invisible until heading hover, shows '#' like markdown*/
+#_html h1,
+#_html h2,
+#_html h3,
+#_html h4,
+#_html h5,
+#_html h6 {
+  position: relative;
+}
+#_html .anchor {
+  position: absolute;
+  left: -0.8em;
+  top: 0;
+  float: none;
+  margin: 0;
+  padding: 0 8px 0 0;
+  border: 0;
+  line-height: inherit;
+  text-decoration: none;
+  color: var(--mdv-accent);
+  opacity: 0;
+  transition: opacity .3s;
+}
+#_html .anchor::after {
+  content: "#";
+  display: inline;
+  font-weight: inherit;
+}
+#_html h1:hover > .anchor,
+#_html h2:hover > .anchor,
+#_html h3:hover > .anchor,
+#_html h4:hover > .anchor,
+#_html h5:hover > .anchor,
+#_html h6:hover > .anchor,
+#_html .anchor:focus-visible,
+#_html .anchor:hover {
+  opacity: 1;
+  color: var(--mdv-accent-hover);
+}
+#_html .anchor:focus {
+  outline: none;
+}
+
+/*toc/sidebar colors are defined in content/index.css via mdv tokens*/
+
+/*inline code: tinted pill with accent color like MD Reader*/
+#_html :not(pre) > code {
+  padding: .065em .4em;
+  border-radius: 6px;
+  background: var(--mdv-bg-code);
+  color: var(--mdv-accent);
+}
+
+/*tables: lively alternating rows like MD Reader*/
+#_html table thead,
+#_html table thead tr,
+#_html table tr:nth-child(2n) {
+  background-color: var(--mdv-bg-stripe) !important;
+}
+#_html table th,
+#_html table td {
+  border-color: var(--mdv-border);
+}
+
+/*scrollbar tokens*/
+body::-webkit-scrollbar-track,
+body *::-webkit-scrollbar-track,
+#_toc::-webkit-scrollbar-track {
+  background: var(--mdv-scrollbar-track);
+}
+body::-webkit-scrollbar-thumb,
+body *::-webkit-scrollbar-thumb,
+#_toc::-webkit-scrollbar-thumb {
+  background: var(--mdv-scrollbar-thumb);
+}
+body::-webkit-scrollbar-thumb:hover,
+body *::-webkit-scrollbar-thumb:hover,
+#_toc::-webkit-scrollbar-thumb:hover {
+  background: var(--mdv-scrollbar-thumb-hover);
+}

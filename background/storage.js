@@ -2,9 +2,9 @@
 // chrome.storage.sync.clear()
 // chrome.permissions.getAll((p) => chrome.permissions.remove({origins: p.origins}))
 
-md.storage = ({compilers}) => {
+md.storage = () => {
 
-  var defaults = md.storage.defaults(compilers)
+  var defaults = md.storage.defaults()
 
   var state = {}
 
@@ -19,15 +19,13 @@ md.storage = ({compilers}) => {
     Object.assign(state, JSON.parse(JSON.stringify(
       !Object.keys(res).length ? defaults : res)))
 
-    // in case of new providers from the compilers branch
-    Object.keys(compilers).forEach((compiler) => {
-      if (!state[compiler]) {
-        state[compiler] = compilers[compiler].defaults
-      }
-    })
-
     // mutate
     md.storage.migrations(state)
+
+    if (res.marked !== undefined || res.remark !== undefined ||
+        res['markdown-it'] !== undefined || res.compiler !== undefined) {
+      chrome.storage.sync.remove(['marked', 'remark', 'markdown-it', 'compiler'])
+    }
 
     set(state)
   })
@@ -35,24 +33,23 @@ md.storage = ({compilers}) => {
   return {defaults, state, set}
 }
 
-md.storage.defaults = (compilers) => {
-  var match = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)(?:#.*|\\?.*)?$'
+md.storage.defaults = () => {
+  var match = MDV_DEFAULT_MATCH
 
-  var defaults = {
-    theme: 'github',
-    compiler: 'markdown-it',
+  return {
+    enabled: true,
+    theme: 'md-reader',
+    colorMode: 'auto',
     raw: false,
     match,
-    themes: {
-      width: 'auto',
-    },
+    themes: {},
     content: {
-      autoreload: false,
+      autoreload: true,
       emoji: false,
       mathjax: false,
       mermaid: false,
       syntax: true,
-      toc: false,
+      toc: true,
     },
     origins: {
       'file://': {
@@ -70,51 +67,23 @@ md.storage.defaults = (compilers) => {
       color: 'auto',
     }
   }
-
-  Object.keys(compilers).forEach((compiler) => {
-    defaults[compiler] = compilers[compiler].defaults
-  })
-
-  return defaults
 }
 
-md.storage.bug = (res) => {
-  // reload extension bug
-  chrome.permissions.getAll((permissions) => {
-    var origins = Object.keys(res.origins || {})
-    chrome.permissions.remove({
-      origins: permissions.origins
-        .filter((origin) => origins.indexOf(origin.slice(0, -2)) === -1)
-    })
-  })
+md.storage.bug = () => {
+  // Permission cleanup disabled: browser-managed required host permissions
+  // (e.g. file:///*) reject removal with an unhandled promise error.
 }
 
 md.storage.migrations = (state) => {
   // v3.6 -> v3.7
-  if (typeof state.origins['file://'] === 'object') {
+  if (state.origins && typeof state.origins['file://'] === 'object') {
     state.origins['file://'].csp = false
   }
   if (typeof state.theme === 'string') {
-    state.theme = {
-      name: state.theme,
-      url: chrome.runtime.getURL(`/themes/${state.theme}.css`)
-    }
+    state.theme = {name: state.theme}
   }
   if (state.themes === undefined) {
     state.themes = []
-  }
-  if (state.marked.tables !== undefined) {
-    delete state.marked.tables
-  }
-  // v3.9 -> v4.0
-  if (state.remark.commonmark !== undefined) {
-    delete state.remark.commonmark
-  }
-  if (state.remark.pedantic !== undefined) {
-    delete state.remark.pedantic
-  }
-  if (state.content.mermaid === undefined) {
-    state.content.mermaid = false
   }
   if (state.themes === undefined || state.themes instanceof Array) {
     state.themes = {wide: false}
@@ -123,31 +92,22 @@ md.storage.migrations = (state) => {
     state.theme = state.theme.name
   }
   // v4.0 -> v5.0
-  Object.keys(state.origins).forEach((origin) => {
+  Object.keys(state.origins || {}).forEach((origin) => {
     state.origins[origin].csp = false
     state.origins[origin].encoding = ''
   })
-  if (state.marked.smartLists !== undefined) {
-    delete state.marked.smartLists
-  }
-  if (state.content.syntax === undefined) {
-    state.content.syntax = true
-  }
   if (state.themes.wide !== undefined) {
-    if (state.themes.wide) {
-      state.themes.width = 'full'
-    }
     delete state.themes.wide
+  }
+  if (state.themes.width !== undefined) {
+    delete state.themes.width
   }
   if (state.icon === undefined) {
     state.icon = false
   }
-  if (state.remark.footnotes !== undefined) {
-    delete state.remark.footnotes
-  }
   // v5.0 -> v5.1
   if (state.header !== null) {
-    Object.keys(state.origins).forEach((origin) => {
+    Object.keys(state.origins || {}).forEach((origin) => {
       state.origins[origin].header = true
       state.origins[origin].path = true
       delete state.origins[origin].csp
@@ -155,7 +115,7 @@ md.storage.migrations = (state) => {
     })
     state.header = null
   }
-  if (state.content.scroll !== undefined) {
+  if (state.content && state.content.scroll !== undefined) {
     delete state.content.scroll
   }
   if (state.settings === undefined) {
@@ -164,28 +124,6 @@ md.storage.migrations = (state) => {
       theme: 'light'
     }
   }
-  // v5.1 -> v5.2
-  if (state['markdown-it'].abbr === undefined) {
-    Object.assign(state['markdown-it'], {
-      abbr: false,
-      attrs: false,
-      cjk: false,
-      deflist: false,
-      footnote: false,
-      ins: false,
-      mark: false,
-      sub: false,
-      sup: false,
-      tasklists: false,
-    })
-
-  }
-  if (state.marked.linkify === undefined) {
-    Object.assign(state.marked, {
-      linkify: true,
-    })
-    delete state.marked.sanitize
-  }
   // v5.2 -> v5.3
   if (state.custom === undefined) {
     state.custom = {
@@ -193,4 +131,37 @@ md.storage.migrations = (state) => {
       color: 'auto'
     }
   }
+  // mdv: switch existing installs to the MD Reader palette once
+  if (state.mdvPalette !== 2) {
+    state.theme = 'md-reader'
+    state.mdvPalette = 2
+  }
+  state.theme = 'md-reader'
+  if (!['auto', 'light', 'dark'].includes(state.colorMode)) {
+    state.colorMode = 'auto'
+  }
+  if (typeof state.enabled !== 'boolean') {
+    state.enabled = true
+  }
+  delete state.compiler
+  delete state.marked
+  delete state.remark
+  delete state['markdown-it']
+  state.content = {
+    autoreload: true,
+    emoji: false,
+    mathjax: false,
+    mermaid: false,
+    syntax: true,
+    toc: true,
+  }
+  var oldMatch = '\\.(?:markdown|mdown|mkdn|md|mkd|mdwn|mdtxt|mdtext|text)(?:#.*|\\?.*)?$'
+  if (state.match === oldMatch) {
+    state.match = MDV_DEFAULT_MATCH
+  }
+  Object.keys(state.origins || {}).forEach((origin) => {
+    if (state.origins[origin].match === oldMatch) {
+      state.origins[origin].match = MDV_DEFAULT_MATCH
+    }
+  })
 }

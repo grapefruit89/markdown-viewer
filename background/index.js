@@ -1,27 +1,26 @@
 
 importScripts('/vendor/markdown-it.min.js')
-importScripts('/vendor/marked.min.js')
-importScripts('/vendor/remark.min.js')
+importScripts('/content/formats.js')
 importScripts('/background/compilers/markdown-it.js')
-importScripts('/background/compilers/marked.js')
-importScripts('/background/compilers/remark.js')
 
 importScripts('/background/storage.js')
 importScripts('/background/webrequest.js')
 importScripts('/background/detect.js')
 importScripts('/background/inject.js')
 importScripts('/background/messages.js')
-importScripts('/background/mathjax.js')
 importScripts('/background/xhr.js')
+importScripts('/background/folder.js')
 importScripts('/background/icon.js')
+importScripts('/background/debug.js')
 
 ;(() => {
   var storage = md.storage(md)
+  var debug = md.debug({storage})
   var inject = md.inject({storage})
   var detect = md.detect({storage, inject})
   var webrequest = md.webrequest({storage})
-  var mathjax = md.mathjax()
   var xhr = md.xhr()
+  var folder = md.folder()
   var icon = md.icon({storage})
 
   var compilers = Object.keys(md.compilers)
@@ -30,10 +29,13 @@ importScripts('/background/icon.js')
       all
     ), {})
 
-  var messages = md.messages({storage, compilers, mathjax, xhr, webrequest, icon})
+  var messages = md.messages({storage, compilers, xhr, webrequest, icon, folder})
 
   chrome.tabs.onUpdated.addListener(detect.tab)
-  chrome.runtime.onMessage.addListener(messages)
+  chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
+    if (debug.handleMessage(req, sender, sendResponse)) return true
+    return messages(req, sender, sendResponse)
+  })
 
   icon()
 })()

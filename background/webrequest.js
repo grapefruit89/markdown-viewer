@@ -11,7 +11,9 @@ md.webrequest = ({storage: {state}}) => {
   var onCompleted = ({ip, tabId}) => {
     if (ip && ip !== '127.0.0.1' && ip !== '::1') {
       setTimeout(() => {
-        chrome.tabs.sendMessage(tabId, {message: 'autoreload'})
+        chrome.tabs.sendMessage(tabId, {message: 'autoreload'}, () => {
+          void chrome.runtime.lastError
+        })
       }, 500)
     }
   }

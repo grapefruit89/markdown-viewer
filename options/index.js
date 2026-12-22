@@ -1,11 +1,10 @@
-
 var origins = Origins()
-var popup = Popup()
+var settings = Settings()
 
 m.mount(document.querySelector('main'), {
   view: () => [
     origins.render(),
-    popup.options(),
+    m('.m-settings.hidden', settings.render()),
   ]
 })
 

@@ -1,4 +1,3 @@
-
 ;(() => {
   var current = ''
 
@@ -13,37 +12,55 @@
     }
   }
 
-  var xhr = new XMLHttpRequest()
-  xhr.onreadystatechange = () => {
-    if (xhr.readyState === 4) {
-      response(xhr.responseText)
+  var stop = () => {
+    if (state.reload.interval) {
+      clearInterval(state.reload.interval)
+      state.reload.interval = null
     }
   }
 
   var get = () => {
-    if (location.protocol === 'file:') {
-      chrome.runtime.sendMessage({
-        message: 'autoreload',
-        location: location.href
-      }, (res) => {
-        if (res.err) {
-          console.error(res.err)
-          clearInterval(state.reload.interval)
-        }
-        else {
-          response(res.body)
-        }
-      })
+    if (!chrome.runtime || !chrome.runtime.id) {
+      stop()
+      return
     }
-    else {
-      xhr.open('GET', location.href + '?preventCache=' + Date.now(), true)
+    if (location.protocol === 'file:') {
       try {
-        xhr.send()
+        chrome.runtime.sendMessage({
+          message: 'autoreload',
+          location: location.href
+        }, (res) => {
+          if (chrome.runtime.lastError) {
+            stop()
+            return
+          }
+          if (!res || res.err) {
+            console.error(res && res.err)
+            stop()
+          }
+          else {
+            response(res.body)
+          }
+        })
       }
       catch (err) {
-        console.error(err)
-        clearInterval(state.reload.interval)
+        if (/context invalidated/i.test(err && err.message)) {
+          stop()
+        }
+        else {
+          console.error(err)
+        }
       }
+    }
+    else {
+      var url = location.href + (location.href.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
+      fetch(url, {cache: 'no-store'})
+        .then((res) => res.text())
+        .then((body) => response(body))
+        .catch((err) => {
+          console.error(err)
+          stop()
+        })
     }
   }
 

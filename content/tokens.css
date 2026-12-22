@@ -1,0 +1,189 @@
+/*---------------------------------------------------------------------------*/
+/*mdv design tokens (OKLCH, palette matched to MD Reader 2.12.8, Chromium 160 baseline)*/
+
+:root {
+  /* primitives: light -> exact sRGB round-trip from MD Reader 2.12.8 */
+  --mdv-surface-base-light: oklch(100% 0 89.9);
+  --mdv-surface-sidebar-light: oklch(98.46% 0.002 247.8);
+  --mdv-surface-block-light: oklch(97.55% 0.0045 258.3);
+  --mdv-surface-code-light: oklch(97.35% 0.012 271.3);
+  --mdv-surface-codeblock-light: oklch(97.55% 0.0045 258.3);
+  --mdv-border-light: oklch(87.58% 0.012 248);
+  --mdv-text-light: oklch(29.07% 0.0072 285.9);
+  --mdv-text-muted-light: oklch(48.53% 0.018 251.3);
+  --mdv-accent-light: oklch(60.48% 0.135 268.6);
+  --mdv-accent-hover-light: oklch(53.71% 0.134 267.7);
+  --mdv-accent-soft-light: oklch(60.48% 0.135 268.6 / .12);
+
+  /* primitives: dark (measured from Markdown Reader 3.6.33 in Chrome Unstable) */
+  --mdv-surface-base-dark: oklch(17.38% 0.0084 274.4);
+  --mdv-surface-sidebar-dark: oklch(13.26% 0.0064 244.3);
+  --mdv-surface-block-dark: oklch(25.05% 0.0169 259.8);
+  --mdv-surface-code-dark: oklch(63.57% 0.141 268.4 / .1);
+  --mdv-surface-codeblock-dark: oklch(25.05% 0.0169 259.8);
+  --mdv-border-dark: oklch(33% 0.015 252.3);
+  --mdv-text-dark: oklch(91.94% 0.0027 286.3);
+  --mdv-text-muted-dark: oklch(79.21% 0 89.9);
+  --mdv-accent-dark: oklch(63.57% 0.141 268.4);
+  --mdv-accent-hover-dark: oklch(67.69% 0.149 268.6);
+  --mdv-accent-soft-dark: oklch(63.57% 0.141 268.4 / .1);
+
+  /* syntax palette (MD Reader 2.12.8 highlight.js, converted to OKLCH) */
+  --mdv-syn-comment-light: oklch(62.62% 0.01 264.5);
+  --mdv-syn-keyword-light: oklch(52.36% 0.211 328.8);
+  --mdv-syn-section-light: oklch(63.91% 0.179 28.3);
+  --mdv-syn-literal-light: oklch(58.14% 0.127 237.2);
+  --mdv-syn-string-light: oklch(63.81% 0.142 143.5);
+  --mdv-syn-builtin-light: oklch(64.71% 0.147 63.4);
+  --mdv-syn-attr-light: oklch(59.94% 0.136 63.6);
+  --mdv-syn-symbol-light: oklch(60.17% 0.193 263.2);
+  --mdv-syn-mono1-light: oklch(31.62% 0.01 260.7);
+  --mdv-syn-mono2-light: oklch(53.7% 0.015 262.3);
+  --mdv-syn-mono3-light: oklch(62.62% 0.01 264.5);
+
+  --mdv-syn-comment-dark: oklch(54.42% 0.0201 264.4);
+  --mdv-syn-keyword-dark: oklch(72.94% 0.1352 299.4);
+  --mdv-syn-section-dark: oklch(72.28% 0.1604 15.8);
+  --mdv-syn-literal-dark: oklch(77.91% 0.0986 207);
+  --mdv-syn-string-dark: oklch(79.02% 0.1164 151);
+  --mdv-syn-builtin-dark: oklch(75.37% 0.1149 55.4);
+  --mdv-syn-attr-dark: oklch(81.29% 0.1239 55.8);
+  --mdv-syn-symbol-dark: oklch(76.9% 0.121 252.7);
+  --mdv-syn-mono1-dark: oklch(82.58% 0.0193 266);
+  --mdv-syn-mono2-dark: oklch(62.9% 0.0226 264.4);
+  --mdv-syn-mono3-dark: oklch(54.42% 0.0201 264.4);
+
+  --mdv-success-light: oklch(71.88% 0.161 155.9);
+  --mdv-warning-light: oklch(82.57% 0.148 81.5);
+  --mdv-danger-light: oklch(70.59% 0.186 23.1);
+  --mdv-highlight-light: oklch(94.44% 0.136 101.9);
+
+  --mdv-success-dark: oklch(62.31% 0.138 156.2);
+  --mdv-warning-dark: oklch(78.4% 0.135 81.5);
+  --mdv-danger-dark: oklch(67.34% 0.174 22.9);
+  --mdv-highlight-dark: oklch(92.81% 0.098 94.5);
+
+  /* semantic (light default) */
+  --mdv-bg: var(--mdv-surface-base-light);
+  --mdv-bg-sidebar: var(--mdv-surface-sidebar-light);
+  --mdv-bg-elevated: var(--mdv-surface-block-light);
+  --mdv-bg-block: var(--mdv-surface-block-light);
+  --mdv-bg-code: var(--mdv-surface-code-light);
+  --mdv-bg-codeblock: var(--mdv-surface-codeblock-light);
+  --mdv-bg-stripe: var(--mdv-surface-block-light);
+  --mdv-border: var(--mdv-border-light);
+  --mdv-text: var(--mdv-text-light);
+  --mdv-text-muted: var(--mdv-text-muted-light);
+  --mdv-accent: var(--mdv-accent-light);
+  --mdv-accent-hover: var(--mdv-accent-hover-light);
+  --mdv-accent-soft: var(--mdv-accent-soft-light);
+  --mdv-success: var(--mdv-success-light);
+  --mdv-warning: var(--mdv-warning-light);
+  --mdv-danger: var(--mdv-danger-light);
+  --mdv-highlight: var(--mdv-highlight-light);
+  --mdv-syn-comment: var(--mdv-syn-comment-light);
+  --mdv-syn-keyword: var(--mdv-syn-keyword-light);
+  --mdv-syn-section: var(--mdv-syn-section-light);
+  --mdv-syn-literal: var(--mdv-syn-literal-light);
+  --mdv-syn-string: var(--mdv-syn-string-light);
+  --mdv-syn-builtin: var(--mdv-syn-builtin-light);
+  --mdv-syn-attr: var(--mdv-syn-attr-light);
+  --mdv-syn-symbol: var(--mdv-syn-symbol-light);
+  --mdv-syn-mono1: var(--mdv-syn-mono1-light);
+  --mdv-syn-mono2: var(--mdv-syn-mono2-light);
+  --mdv-syn-mono3: var(--mdv-syn-mono3-light);
+  --mdv-toc-link: oklch(35.5% 0.0044 248);
+  --mdv-toc-link-hover: var(--mdv-accent-light);
+  --mdv-scrollbar-track: transparent;
+  --mdv-scrollbar-thumb: oklch(0% 0 0 / .25);
+  --mdv-scrollbar-thumb-hover: oklch(0% 0 0 / .35);
+  --mdv-shadow-side: 0 0 5px oklch(26.52% 0.0242 281.2 / .02), 0 0 20px oklch(26.52% 0.0242 281.2 / .2);
+  --mdv-shadow-soft: 0 0 5px oklch(26.52% 0.0242 281.2 / .02), 0 0 20px oklch(26.52% 0.0242 281.2 / .2);
+  --mdv-ring: 0 0 0 3px oklch(from var(--mdv-accent-light) l c h / .35);
+}
+
+body._color-light {
+  color-scheme: light;
+}
+
+body._color-dark,
+body.dark {
+  color-scheme: dark;
+  --mdv-bg: var(--mdv-surface-base-dark);
+  --mdv-bg-sidebar: var(--mdv-surface-sidebar-dark);
+  --mdv-bg-elevated: var(--mdv-surface-block-dark);
+  --mdv-bg-block: var(--mdv-surface-block-dark);
+  --mdv-bg-code: var(--mdv-surface-code-dark);
+  --mdv-bg-codeblock: var(--mdv-surface-codeblock-dark);
+  --mdv-bg-stripe: var(--mdv-surface-block-dark);
+  --mdv-border: var(--mdv-border-dark);
+  --mdv-text: var(--mdv-text-dark);
+  --mdv-text-muted: var(--mdv-text-muted-dark);
+  --mdv-accent: var(--mdv-accent-dark);
+  --mdv-accent-hover: var(--mdv-accent-hover-dark);
+  --mdv-accent-soft: var(--mdv-accent-soft-dark);
+  --mdv-success: var(--mdv-success-dark);
+  --mdv-warning: var(--mdv-warning-dark);
+  --mdv-danger: var(--mdv-danger-dark);
+  --mdv-highlight: var(--mdv-highlight-dark);
+  --mdv-syn-comment: var(--mdv-syn-comment-dark);
+  --mdv-syn-keyword: var(--mdv-syn-keyword-dark);
+  --mdv-syn-section: var(--mdv-syn-section-dark);
+  --mdv-syn-literal: var(--mdv-syn-literal-dark);
+  --mdv-syn-string: var(--mdv-syn-string-dark);
+  --mdv-syn-builtin: var(--mdv-syn-builtin-dark);
+  --mdv-syn-attr: var(--mdv-syn-attr-dark);
+  --mdv-syn-symbol: var(--mdv-syn-symbol-dark);
+  --mdv-syn-mono1: var(--mdv-syn-mono1-dark);
+  --mdv-syn-mono2: var(--mdv-syn-mono2-dark);
+  --mdv-syn-mono3: var(--mdv-syn-mono3-dark);
+  --mdv-toc-link: oklch(77.4% 0.0042 286.3);
+  --mdv-toc-link-hover: var(--mdv-accent-dark);
+  --mdv-scrollbar-track: transparent;
+  --mdv-scrollbar-thumb: oklch(100% 0 89.9 / .25);
+  --mdv-scrollbar-thumb-hover: oklch(100% 0 89.9 / .35);
+  --mdv-shadow-side: 0 0 5px oklch(0% 0 0 / .1), 0 0 20px oklch(0% 0 0 / .5);
+  --mdv-shadow-soft: 0 0 5px oklch(0% 0 0 / .1), 0 0 20px oklch(0% 0 0 / .5);
+  --mdv-ring: 0 0 0 3px oklch(from var(--mdv-accent-dark) l c h / .45);
+}
+
+@media (prefers-color-scheme: dark) {
+  body.auto {
+    --mdv-bg: var(--mdv-surface-base-dark);
+    --mdv-bg-sidebar: var(--mdv-surface-sidebar-dark);
+    --mdv-bg-elevated: var(--mdv-surface-block-dark);
+    --mdv-bg-block: var(--mdv-surface-block-dark);
+    --mdv-bg-code: var(--mdv-surface-code-dark);
+    --mdv-bg-codeblock: var(--mdv-surface-codeblock-dark);
+    --mdv-bg-stripe: var(--mdv-surface-block-dark);
+    --mdv-border: var(--mdv-border-dark);
+    --mdv-text: var(--mdv-text-dark);
+    --mdv-text-muted: var(--mdv-text-muted-dark);
+    --mdv-accent: var(--mdv-accent-dark);
+    --mdv-accent-hover: var(--mdv-accent-hover-dark);
+    --mdv-accent-soft: var(--mdv-accent-soft-dark);
+    --mdv-success: var(--mdv-success-dark);
+    --mdv-warning: var(--mdv-warning-dark);
+    --mdv-danger: var(--mdv-danger-dark);
+    --mdv-highlight: var(--mdv-highlight-dark);
+    --mdv-syn-comment: var(--mdv-syn-comment-dark);
+    --mdv-syn-keyword: var(--mdv-syn-keyword-dark);
+    --mdv-syn-section: var(--mdv-syn-section-dark);
+    --mdv-syn-literal: var(--mdv-syn-literal-dark);
+    --mdv-syn-string: var(--mdv-syn-string-dark);
+    --mdv-syn-builtin: var(--mdv-syn-builtin-dark);
+    --mdv-syn-attr: var(--mdv-syn-attr-dark);
+    --mdv-syn-symbol: var(--mdv-syn-symbol-dark);
+    --mdv-syn-mono1: var(--mdv-syn-mono1-dark);
+    --mdv-syn-mono2: var(--mdv-syn-mono2-dark);
+    --mdv-syn-mono3: var(--mdv-syn-mono3-dark);
+    --mdv-toc-link: oklch(77.4% 0.0042 286.3);
+    --mdv-toc-link-hover: var(--mdv-accent-dark);
+    --mdv-scrollbar-track: transparent;
+    --mdv-scrollbar-thumb: oklch(100% 0 89.9 / .25);
+    --mdv-scrollbar-thumb-hover: oklch(100% 0 89.9 / .35);
+    --mdv-shadow-side: 0 0 5px oklch(0% 0 0 / .1), 0 0 20px oklch(0% 0 0 / .5);
+    --mdv-shadow-soft: 0 0 5px oklch(0% 0 0 / .1), 0 0 20px oklch(0% 0 0 / .5);
+    --mdv-ring: 0 0 0 3px oklch(from var(--mdv-accent-dark) l c h / .45);
+  }
+}

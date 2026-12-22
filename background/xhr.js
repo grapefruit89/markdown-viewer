@@ -1,18 +1,29 @@
-
 md.xhr = () => {
 
   var get = (url, done) => {
-    ;(async () => {
-      await new Promise(async (resolve, reject) => {
-        try {
-          var res = await fetch(url + '?preventCache=' + Date.now())
-          done(null, await res.text())
-        }
-        catch (err) {
-          done(err)
-        }
+    var target = /^file:/i.test(url)
+      ? url
+      : url + (url.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
+
+    var called = false
+    var finish = (err, body) => {
+      if (called) return
+      called = true
+      try {
+        done(err, body)
+      }
+      catch (e) {
+        console.error(e)
+      }
+    }
+
+    fetch(target, {cache: 'no-store'})
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        return res.text()
       })
-    })()
+      .then((body) => finish(null, body))
+      .catch((err) => finish(err && err.message ? String(err.message) : String(err)))
   }
 
   return {get}

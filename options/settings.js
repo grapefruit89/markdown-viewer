@@ -4,7 +4,6 @@ var Settings = () => {
     icon: 'default',
     theme: 'light',
     _icons: ['default', 'light', 'dark'],
-    _themes: ['light', 'dark', 'auto'],
   }
 
   var state = Object.assign({}, defaults)
@@ -26,23 +25,7 @@ var Settings = () => {
         },
       })
     },
-    theme: (e) => {
-      state.theme = state._themes[e.target.selectedIndex]
-      chrome.runtime.sendMessage({
-        message: 'options.theme',
-        settings: {
-          icon: state.icon,
-          theme: state.theme,
-        },
-      })
-      document.querySelector('body').classList.remove(...state._themes)
-      document.querySelector('body').classList.add(state.theme)
-    }
   }
-
-  var oncreate = {}
-
-  var onupdate = {}
 
   var render = () => [
     m('.row',
@@ -57,22 +40,6 @@ var Settings = () => {
           },
           state._icons.map((icon) =>
             m('option', {selected: state.icon === icon}, icon)
-          )
-        )
-      ),
-    ),
-    m('.row',
-      m('.col-xxl-6.col-xl-6.col-lg-6.col-md-6.col-sm-12',
-        m('span.m-label',
-          'Popup & Options Page'
-        )
-      ),
-      m('.col-xxl-6.col-xl-6.col-lg-6.col-md-6.col-sm-12',
-        m('select.mdc-elevation--z2 m-select', {
-          onchange: events.theme
-          },
-          state._themes.map((theme) =>
-            m('option', {selected: state.theme === theme}, theme)
           )
         )
       ),

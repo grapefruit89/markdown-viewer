@@ -106,34 +106,44 @@ var scroll = (() => {
   }
   var listening = false
   return (update) => {
-    if ($('#_toc') && state.raw) $('#_toc').style.visibility = 'hidden'
     onload(() => {
       var container = ((html = $('html')) => (
         html.scrollTop = 1,
         html.scrollTop ? (html.scrollTop = 0, html) : $('body')
       ))()
 
-      if (!update && location.hash && document.getElementById(location.hash.slice(1))) {
-        get(container, 'md-', document.getElementById(location.hash.slice(1)).offsetTop)
+      var hashId = location.hash ? location.hash.slice(1) : ''
+      try {
+        hashId = decodeURIComponent(hashId)
+      }
+      catch (err) {}
+      var hashEl = hashId ? document.getElementById(hashId) : null
+      var rawHashScrolled = false
+      if (!update && hashEl) {
+        get(container, 'md-', hashEl.offsetTop)
+      }
+      else if (state.raw && hashId && typeof scrollToRawHeading === 'function') {
+        rawHashScrolled = scrollToRawHeading(hashId)
+        if (!rawHashScrolled) get(container, 'md-')
       }
       else {
         get(container, 'md-')
       }
 
-      if (state.content.toc) {
+      if (state.content.toc && $('#_toc')) {
         setTimeout(() => get($('#_toc'), 'md-toc-'), 10)
       }
 
       if (!listening) {
         listening = true
         set(container, 'md-')
-        if (state.content.toc) {
+        if (state.content.toc && $('#_toc')) {
           setTimeout(() => set($('#_toc'), 'md-toc-'), 10)
         }
       }
 
       if ($('#_html')) $('#_html').style.visibility = 'visible'
-      if ($('#_toc') && !state.raw) $('#_toc').style.visibility = 'visible'
+      if ($('#_toc')) $('#_toc').style.visibility = 'visible'
     })
   }
 })()

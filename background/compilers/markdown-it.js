@@ -3,65 +3,66 @@ var md = {compilers: {}}
 
 md.compilers['markdown-it'] = (() => {
   var defaults = {
-    breaks: false,
+    breaks: true,
     html: true,
     linkify: true,
-    typographer: false,
-    xhtmlOut: false,
     langPrefix: 'language-',
-    quotes: '“”‘’',
-    // plugins
-    abbr: false,
-    attrs: false,
-    cjk: false,
-    deflist: false,
-    footnote: false,
-    ins: false,
-    mark: false,
-    sub: false,
-    sup: false,
-    tasklists: false,
+    sub: true,
+    sup: true,
+    tasklists: true,
   }
 
-  var description = {
-    breaks: 'Convert \\n in paragraphs into <br>',
-    html: 'Enable HTML tags in source',
-    linkify: 'Autoconvert URL-like text to links',
-    typographer: 'Enable some language-neutral replacement + quotes beautification',
-    xhtmlOut: 'Use / to close single tags (<br />)',
-    // plugins
-    abbr: 'Abbreviation <abbr>\n*[word]: Text',
-    attrs: 'Custom attributes\n# header {#id}',
-    cjk: 'Suppress linebreaks between east asian characters',
-    deflist: 'Definition list <dl>\ntitle\n: definition',
-    footnote: 'Footnotes\nword[^1]\n[^1]: text',
-    ins: 'Inserted text <ins>\n++text++',
-    mark: 'Marked text <mark>\n==text==',
-    sub: 'Subscript <sub>\n~text~',
-    sup: 'Superscript <sup>\n^text^',
-    tasklists: 'Task lists\n- [x]\n- [ ]',
+  var splitTableParagraphs = (markdown) => {
+    var lines = markdown.split('\n')
+    var out = []
+    var inFence = false
+    var inTable = false
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i]
+      if (/^\s*(```|~~~)/.test(line)) {
+        inFence = !inFence
+        inTable = false
+        out.push(line)
+        continue
+      }
+      if (!inFence) {
+        var hasPipe = line.indexOf('|') !== -1
+        if (inTable && line.trim() && !hasPipe) {
+          out.push('')
+          inTable = false
+        }
+        if (!inTable && hasPipe) {
+          var next = lines[i + 1] || ''
+          if (next.indexOf('|') !== -1 && next.indexOf('-') !== -1 && /^[\s|:-]+$/.test(next)) {
+            inTable = true
+          }
+        }
+        if (inTable && !line.trim()) {
+          inTable = false
+        }
+      }
+      out.push(line)
+    }
+    return out.join('\n')
   }
 
-  var ctor = ({storage: {state}}) => ({
+  var ctor = () => ({
     defaults,
-    description,
     compile: (markdown) =>
-      mdit.mdit(state['markdown-it'])
+      mdit.mdit({
+        breaks: defaults.breaks,
+        html: defaults.html,
+        linkify: defaults.linkify,
+        langPrefix: defaults.langPrefix,
+      })
         .use(mdit.anchor, {
           slugify: (s) => new mdit.slugger().slug(s)
         })
-        .use(state['markdown-it'].abbr ? mdit.abbr : () => {})
-        .use(state['markdown-it'].attrs ? mdit.attrs : () => {})
-        .use(state['markdown-it'].cjk ? mdit.cjk : () => {})
-        .use(state['markdown-it'].deflist ? mdit.deflist : () => {})
-        .use(state['markdown-it'].footnote ? mdit.footnote : () => {})
-        .use(state['markdown-it'].ins ? mdit.ins : () => {})
-        .use(state['markdown-it'].mark ? mdit.mark : () => {})
-        .use(state['markdown-it'].sub ? mdit.sub : () => {})
-        .use(state['markdown-it'].sup ? mdit.sup : () => {})
-        .use(state['markdown-it'].tasklists ? mdit.tasklists : () => {})
-        .render(markdown)
+        .use(mdit.sub)
+        .use(mdit.sup)
+        .use(mdit.tasklists)
+        .render(splitTableParagraphs(markdown))
   })
 
-  return Object.assign(ctor, {defaults, description})
+  return Object.assign(ctor, {defaults})
 })()

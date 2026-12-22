@@ -1,6 +1,9 @@
 
 # Markdown Viewer / Browser Extension
 
+> **Fork notice:** This is a personal fork of [simov/markdown-viewer](https://github.com/simov/markdown-viewer) (MIT License). It tracks the upstream repository and adds local features on top of the unpacked extension (see [Fork additions](#fork-additions)).
+
+
 **Install: [Chrome]** / **[Firefox]** / **[Edge]** / **[Opera]**  / **[Brave]** / **[Chromium]** / **[Vivaldi]**
 
 # Features
@@ -36,6 +39,23 @@
 - **[Syntax Examples](#syntax-examples)**
 
 > Additional documentation specific to [Firefox][firefox-docs]
+
+
+# Fork additions
+
+This fork is loaded unpacked as a Chromium extension (`manifest.json` in the repository root) and adds:
+
+- YAML/TOML frontmatter parsing with a metadata card under the first heading (badges, tags, summary, fields, raw YAML)
+- Obsidian-style callouts (`[!abstract]`, `[!info]`, `[!warning]`, `[!todo]`, `[!example]-`, ...)
+- Nested table of contents with heading and table-row entries, active and parent highlighting
+- Sticky, sortable tables with hover/zebra rows and tabular numerals
+- Row anchors with centered scrolling and flash highlight
+- Fullscreen local file preview overlay with path header, codebox, line numbers and copy button
+- Local file links open the containing folder through the `de.moritz.mdv_folder` native messaging host (`tools/mdv-native-host.py`), with a tab fallback
+- Clickable system paths that open in the file manager
+- Colorized color words in table columns whose header contains `Farbe`
+- JSON/source format rendering, JSON preset link checks, and copyable inline code
+- Optional local debug bridge (`background/debug.js`, `tools/mdv-debug-server.py`) enabled only for unpacked installs
 
 # After Install
 

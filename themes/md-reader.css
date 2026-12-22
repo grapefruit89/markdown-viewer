@@ -1,0 +1,295 @@
+/*---------------------------------------------------------------------------*/
+/*md-reader theme: measured against MD Reader 2.12.8 (Chromium 159 headless)*/
+
+body._theme-md-reader {
+  display: block;
+  background-color: var(--mdv-bg) !important;
+  color: var(--mdv-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body._theme-md-reader .markdown-body,
+body._theme-md-reader .markdown-theme,
+body._theme-md-reader #_html {
+  background-color: var(--mdv-bg) !important;
+  color: var(--mdv-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+  letter-spacing: .2px;
+  word-break: break-word;
+  overflow-wrap: normal;
+  word-wrap: normal;
+  overflow-x: hidden;
+}
+body._theme-md-reader #_html *:not(.mermaid *) {
+  box-sizing: border-box;
+}
+
+/*MD Reader layout: centered 900px box with 70px side padding*/
+/*responsive width matching Markdown Reader 3.6.33: 900 / 1200 / 1600*/
+body._theme-md-reader #_html.markdown-theme {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 900px !important;
+  padding: 30px 80px 40px !important;
+  margin: 0 auto !important;
+}
+@media screen and (min-width: 1660px) {
+  body._theme-md-reader #_html.markdown-theme {
+    max-width: 1200px !important;
+  }
+}
+@media screen and (min-width: 2048px) {
+  body._theme-md-reader #_html.markdown-theme {
+    max-width: 1600px !important;
+  }
+}
+
+/*headings*/
+body._theme-md-reader #_html h1,
+body._theme-md-reader #_html h2,
+body._theme-md-reader #_html h3,
+body._theme-md-reader #_html h4,
+body._theme-md-reader #_html h5,
+body._theme-md-reader #_html h6 {
+  color: var(--mdv-text);
+  font-weight: 700;
+  line-height: 1.5;
+  padding-bottom: 5px;
+  margin-top: 35px;
+  margin-bottom: 10px;
+}
+body._theme-md-reader #_html h1 {
+  font-size: 32px;
+  line-height: 1.5;
+  margin: 1.3rem 0 5px;
+}
+body._theme-md-reader #_html h2 {
+  font-size: 24px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mdv-border);
+}
+body._theme-md-reader #_html h3 {
+  font-size: 18px;
+  padding-bottom: 0;
+}
+body._theme-md-reader #_html h4 {
+  font-size: 16px;
+}
+body._theme-md-reader #_html h5 {
+  font-size: 15px;
+}
+body._theme-md-reader #_html h6 {
+  font-size: .67em;
+  margin-top: 5px;
+}
+
+body._theme-md-reader #_html p {
+  margin: 0 0 10px;
+}
+
+body._theme-md-reader #_html a {
+  color: var(--mdv-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+body._theme-md-reader #_html a:hover {
+  color: var(--mdv-accent-hover);
+}
+
+body._theme-md-reader #_html mark {
+  padding: 0 2px;
+  border-radius: 2px;
+  background-color: var(--mdv-highlight);
+}
+
+/*lists*/
+body._theme-md-reader #_html ol,
+body._theme-md-reader #_html ul {
+  padding-left: 28px;
+}
+body._theme-md-reader #_html li {
+  margin-bottom: .4em;
+}
+body._theme-md-reader #_html ol li {
+  padding-left: 6px;
+}
+body._theme-md-reader #_html ol ol,
+body._theme-md-reader #_html ol ul,
+body._theme-md-reader #_html ul ol,
+body._theme-md-reader #_html ul ul {
+  margin-top: .27rem;
+}
+
+/*inline code: tinted pill with accent color like MD Reader*/
+body._theme-md-reader #_html :not(pre) > code {
+  padding: .065em .4em;
+  border-radius: 6px;
+  background: var(--mdv-bg-code);
+  color: var(--mdv-accent);
+  font-size: .88rem;
+  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+body._theme-md-reader #_html code,
+body._theme-md-reader #_html pre {
+  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+/*fenced code blocks*/
+body._theme-md-reader #_html pre {
+  position: relative;
+  overflow: auto;
+  margin: 1em 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mdv-bg-codeblock);
+  line-height: 1.6;
+}
+body._theme-md-reader #_html pre > code {
+  display: block;
+  overflow-x: auto;
+  margin: 0;
+  padding: .67rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--mdv-bg-codeblock);
+  color: var(--mdv-syn-mono1);
+  font-size: .88rem;
+  line-height: 1.6;
+  word-break: normal;
+}
+
+/*syntax highlighting: Markdown Reader 3.6.33 syntax palette*/
+body._theme-md-reader #_html pre .token.comment,
+body._theme-md-reader #_html pre .token.prolog,
+body._theme-md-reader #_html pre .token.doctype,
+body._theme-md-reader #_html pre .token.cdata {
+  color: var(--mdv-syn-comment);
+  font-style: italic;
+}
+body._theme-md-reader #_html pre .token.keyword,
+body._theme-md-reader #_html pre .token.atrule {
+  color: var(--mdv-syn-keyword);
+}
+body._theme-md-reader #_html pre .token.tag,
+body._theme-md-reader #_html pre .token.selector,
+body._theme-md-reader #_html pre .token.deleted {
+  color: var(--mdv-syn-section);
+}
+body._theme-md-reader #_html pre .token.boolean,
+body._theme-md-reader #_html pre .token.literal {
+  color: var(--mdv-syn-literal);
+}
+body._theme-md-reader #_html pre .token.string,
+body._theme-md-reader #_html pre .token.char,
+body._theme-md-reader #_html pre .token.attr-value,
+body._theme-md-reader #_html pre .token.inserted,
+body._theme-md-reader #_html pre .token.regex {
+  color: var(--mdv-syn-string);
+}
+body._theme-md-reader #_html pre .token.builtin {
+  color: var(--mdv-syn-builtin);
+}
+body._theme-md-reader #_html pre .token.number,
+body._theme-md-reader #_html pre .token.constant,
+body._theme-md-reader #_html pre .token.symbol,
+body._theme-md-reader #_html pre .token.property,
+body._theme-md-reader #_html pre .token.attr-name,
+body._theme-md-reader #_html pre .token.variable {
+  color: var(--mdv-syn-attr);
+}
+body._theme-md-reader #_html pre .token.function,
+body._theme-md-reader #_html pre .token.class-name {
+  color: var(--mdv-syn-symbol);
+}
+body._theme-md-reader #_html pre .token.operator,
+body._theme-md-reader #_html pre .token.entity,
+body._theme-md-reader #_html pre .token.url,
+body._theme-md-reader #_html pre .token.punctuation {
+  color: var(--mdv-syn-mono1);
+}
+body._theme-md-reader #_html pre .token.important,
+body._theme-md-reader #_html pre .token.bold {
+  font-weight: 700;
+}
+body._theme-md-reader #_html pre .token.italic {
+  font-style: italic;
+}
+
+/*blockquotes*/
+body._theme-md-reader #_html blockquote {
+  margin: 22px 0;
+  padding: 1px 23px;
+  border-left: 4px solid var(--mdv-border);
+  background: transparent;
+  color: var(--mdv-text);
+}
+body._theme-md-reader #_html blockquote > p {
+  margin: 10px 0;
+}
+body._theme-md-reader #_html blockquote:after {
+  display: block;
+  content: "";
+}
+
+/*tables: compact auto-width columns, no artificial cell min-width*/
+body._theme-md-reader #_html table {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  overflow-x: auto;
+  border-radius: 0;
+}
+body._theme-md-reader #_html thead {
+  background: var(--mdv-bg-stripe);
+  text-align: left;
+}
+body._theme-md-reader #_html tr {
+  border-top: 1px solid var(--mdv-border);
+}
+body._theme-md-reader #_html tr:nth-child(2n) {
+  background: var(--mdv-bg-stripe);
+}
+body._theme-md-reader #_html th,
+body._theme-md-reader #_html td {
+  border: 1px solid var(--mdv-border);
+  padding: .6em 1em;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+body._theme-md-reader #_html hr {
+  border: 0;
+  border-top: 1px solid var(--mdv-border);
+  margin-top: 2.7rem;
+  margin-bottom: 2.7rem;
+}
+
+body._theme-md-reader #_html img {
+  max-width: 100%;
+  height: auto;
+}
+
+body._theme-md-reader #_html input[type=checkbox] {
+  accent-color: var(--mdv-accent);
+}
+
+body._theme-md-reader #_html ::selection,
+body._theme-md-reader #_markdown ::selection {
+  background: oklch(from var(--mdv-accent) l c h / .42);
+  color: var(--mdv-text);
+}
+
+body._theme-md-reader #_html strong {
+  color: var(--mdv-text);
+  font-weight: 700;
+}

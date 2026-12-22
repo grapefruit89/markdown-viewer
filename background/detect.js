@@ -3,106 +3,157 @@ md.detect = ({storage: {state}, inject}) => {
 
   var onwakeup = true
 
-  var ff = (id, info, done) => {
-    if (chrome.runtime.getBrowserInfo === undefined) {
-      // chrome
-      done('load')
+  var headers = {
+    markdown: ['text/markdown', 'text/x-markdown', 'text/plain'],
+    json: ['application/json', 'text/json', 'text/plain'],
+    source: {
+      nix: ['text/plain', 'text/x-nix', 'application/x-nix'],
+      yaml: ['text/plain', 'text/yaml', 'application/yaml', 'application/x-yaml'],
+      bash: ['text/plain', 'text/x-shellscript', 'application/x-sh', 'application/x-shellscript'],
+      javascript: ['text/plain', 'text/javascript', 'application/javascript', 'application/x-javascript'],
+      python: ['text/plain', 'text/x-python', 'application/x-python'],
+      toml: ['text/plain', 'application/toml', 'text/toml', 'application/x-toml'],
+    },
+  }
+
+  var mimeOf = (content) =>
+    String(content || '').split(';')[0].trim().toLowerCase()
+
+  var isHtmlMime = (mime) =>
+    mime === 'text/html' ||
+    mime === 'application/xhtml+xml' ||
+    mime === 'text/xml' ||
+    mime === 'application/xml'
+
+  var headerCompatible = (format, content) => {
+    if (!format) return false
+    var mime = mimeOf(content)
+    if (!mime || isHtmlMime(mime)) return false
+    if (format.kind === 'markdown') {
+      return headers.markdown.indexOf(mime) !== -1
     }
-    else {
-      var manifest = chrome.runtime.getManifest()
-      if (manifest.browser_specific_settings && manifest.browser_specific_settings.gecko) {
-        if (!info.url) {
-          done('noop')
-        }
-        else {
-          chrome.tabs.sendMessage(id, {message: 'ping'})
-            .then(() => done('noop'))
-            .catch(() => done('load'))
-        }
-      }
-      else {
-        done('load')
-      }
+    if (format.kind === 'json') {
+      return headers.json.indexOf(mime) !== -1 ||
+        /^application\/[a-z0-9.+-]+\+json$/.test(mime)
     }
+    return (headers.source[format.language] || []).indexOf(mime) !== -1
   }
 
   var tab = (id, info, tab) => {
 
+    if (!state.enabled) {
+      return
+    }
+
     if (info.status === 'loading') {
-      ff(id, info, (action) => {
-        if (action === 'noop') {
+      // try
+      chrome.scripting.executeScript({
+        target: {tabId: id},
+        func: () =>
+          JSON.stringify({
+            url: window.location.href,
+            header: document.contentType,
+            loaded: !!window.state,
+          })
+      }, (res) => {
+        if (chrome.runtime.lastError || !res || !res[0]) {
+          // origin not allowed
           return
         }
-        // try
-        chrome.scripting.executeScript({
-          target: {tabId: id},
-          func: () =>
-            JSON.stringify({
-              url: window.location.href,
-              header: document.contentType,
-              loaded: !!window.state,
-            })
-        }, (res) => {
-          if (chrome.runtime.lastError) {
-            // origin not allowed
+
+        try {
+          var win = JSON.parse(res[0].result)
+          if (!win) {
             return
           }
+        }
+        catch (err) {
+          // JSON parse error
+          return
+        }
 
-          try {
-            var win = JSON.parse(res[0].result)
-            if (!win) {
-              return
-            }
-          }
-          catch (err) {
-            // JSON parse error
-            return
-          }
+        if (win.loaded) {
+          // anchor
+          return
+        }
 
-          if (win.loaded) {
-            // anchor
-            return
+        if (detect(win.header, win.url)) {
+          if (onwakeup && chrome.webRequest) {
+            onwakeup = false
+            chrome.tabs.reload(id)
           }
-
-          if (detect(win.header, win.url)) {
-            if (onwakeup && chrome.webRequest) {
-              onwakeup = false
-              chrome.tabs.reload(id)
-            }
-            else {
-              inject(id)
-            }
+          else {
+            inject(id, win.url)
           }
-        })
+        }
       })
     }
   }
 
+  var originFor = (location) => {
+    if (!state.origins) return null
+    var host = location.hostname.replace(/^[^.]+\.(.*)/, '$1')
+    var hostWithPort = location.host.replace(/^[^.]+\.(.*)/, '$1')
+    var candidates = [
+      location.origin,
+      location.protocol + '//' + location.hostname,
+      location.protocol + '//' + location.host,
+      location.protocol + '//*.' + host,
+      location.protocol + '//*.' + hostWithPort,
+      '*://' + location.hostname,
+      '*://' + location.host,
+      '*://*.' + host,
+      '*://*.' + hostWithPort,
+      '*://*',
+    ]
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i] && state.origins[candidates[i]]) {
+        return state.origins[candidates[i]]
+      }
+    }
+    return null
+  }
+
+  var pathMatches = (origin, location) => {
+    if (!origin || !origin.match) return false
+    try {
+      return new RegExp(origin.match).test(location.href)
+    }
+    catch (err) {
+      return false
+    }
+  }
+
   var detect = (content, url) => {
-    var location = new URL(url)
+    var location
+    try {
+      location = new URL(url)
+    }
+    catch (err) {
+      return undefined
+    }
 
-    var origin =
-      state.origins[location.origin] ||
+    if (!['file:', 'http:', 'https:'].includes(location.protocol)) {
+      return undefined
+    }
 
-      state.origins[location.protocol + '//' + location.hostname] ||
-      state.origins[location.protocol + '//' + location.host] ||
-      state.origins[location.protocol + '//*.' + location.hostname.replace(/^[^.]+\.(.*)/, '$1')] ||
-      state.origins[location.protocol + '//*.' + location.host.replace(/^[^.]+\.(.*)/, '$1')] ||
+    var origin = originFor(location)
+    if (!origin) return undefined
 
-      state.origins['*://' + location.hostname] ||
-      state.origins['*://' + location.host] ||
-      state.origins['*://*.' + location.hostname.replace(/^[^.]+\.(.*)/, '$1')] ||
-      state.origins['*://*.' + location.host.replace(/^[^.]+\.(.*)/, '$1')] ||
+    if (!pathMatches(origin, location)) return undefined
 
-      state.origins['*://*']
+    var format = mdvFormatForUrl(url)
+    if (!format) return undefined
 
-    return (
-      (origin && origin.header && origin.path && origin.match && /\btext\/(?:(?:(?:x-)?markdown)|plain)\b/i.test(content) && new RegExp(origin.match).test(location.href)) ||
-      (origin && origin.header && !origin.path && /\btext\/(?:(?:(?:x-)?markdown)|plain)\b/i.test(content)) ||
-      (origin && origin.path && origin.match && !origin.header && new RegExp(origin.match).test(location.href))
-        ? origin
-        : undefined
-    )
+    // Local files have no reliable HTTP header; keep their path-based format.
+    if (location.protocol === 'file:') {
+      return origin
+    }
+
+    // HTTP/HTTPS: extension and Content-Type must agree.
+    if (!headerCompatible(format, content)) return undefined
+
+    return origin
   }
 
   return {tab}

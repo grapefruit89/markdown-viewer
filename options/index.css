@@ -306,3 +306,55 @@ footer nav a {
 footer nav a:hover {
   text-decoration: underline;
 }
+
+/*---------------------------------------------------------------------------*/
+/*mdv tokens*/
+
+html, body {
+  background: var(--mdv-bg);
+  color: var(--mdv-text);
+}
+body.dark {
+  filter: none;
+  background-color: var(--mdv-bg);
+}
+body.dark .navbar {
+  filter: none;
+  background-color: var(--mdv-bg-block);
+}
+@media (prefers-color-scheme: dark) {
+  body.auto {
+    filter: none;
+    background-color: var(--mdv-bg);
+  }
+  body.auto .navbar {
+    filter: none;
+    background-color: var(--mdv-bg-block);
+  }
+}
+.bs-callout {
+  background: var(--mdv-bg-block);
+  border-color: var(--mdv-border);
+  border-left-color: var(--mdv-accent);
+  border-radius: 8px;
+}
+.m-select {
+  background-color: var(--mdv-bg-block);
+  color: var(--mdv-text);
+  border-radius: 6px;
+  text-transform: none;
+}
+.m-button {
+  background-color: var(--mdv-accent) !important;
+  color: #fff !important;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track-piece {
+  background: var(--mdv-scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--mdv-scrollbar-thumb);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--mdv-scrollbar-thumb-hover);
+}
