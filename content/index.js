@@ -204,9 +204,6 @@ var state = {
   raw: args.raw,
   content: {
     autoreload: true,
-    emoji: false,
-    mathjax: false,
-    mermaid: false,
     syntax: true,
     toc: true,
   },

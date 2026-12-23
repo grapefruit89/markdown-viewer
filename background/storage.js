@@ -66,9 +66,6 @@ md.storage.defaults = () => {
     themes: {},
     content: {
       autoreload: true,
-      emoji: false,
-      mathjax: false,
-      mermaid: false,
       syntax: true,
       toc: true,
     },
@@ -170,9 +167,6 @@ md.storage.migrations = (state) => {
   delete state['markdown-it']
   state.content = {
     autoreload: true,
-    emoji: false,
-    mathjax: false,
-    mermaid: false,
     syntax: true,
     toc: true,
   }

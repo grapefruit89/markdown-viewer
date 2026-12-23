@@ -47,34 +47,6 @@ var scroll = (() => {
           setTimeout(() => resolve(), 40)
         }
       }),
-      new Promise((resolve) => {
-        var diagrams = Array.from(document.querySelectorAll('code.mermaid'))
-        if (!state.content.mermaid || !diagrams.length) {
-          resolve()
-        }
-        else {
-          var timeout = setInterval(() => {
-            var svg = Array.from(document.querySelectorAll('code.mermaid svg'))
-            if (diagrams.length === svg.length) {
-              clearInterval(timeout)
-              resolve()
-            }
-          }, 50)
-        }
-      }),
-      new Promise((resolve) => {
-        if (!state.content.mathjax) {
-          resolve()
-        }
-        else {
-          var timeout = setInterval(() => {
-            if (mj.loaded) {
-              clearInterval(timeout)
-              resolve()
-            }
-          }, 50)
-        }
-      })
     ]).then(finish)
   }
   function listen (container, done) {
