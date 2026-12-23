@@ -105,7 +105,8 @@ var SANITIZE_CONFIG = {
   ],
   ALLOWED_ATTR: [
     'alt', 'aria-hidden', 'checked', 'cite', 'class', 'colspan', 'datetime',
-    'disabled', 'href', 'id', 'name', 'open', 'role', 'rowspan', 'scope', 'src',
+    'align', 'decoding', 'disabled', 'height', 'href', 'id', 'loading', 'name', 'open', 'rel',
+    'role', 'rowspan', 'scope', 'src', 'target', 'width',
     'srcset', 'start', 'title', 'type',
   ],
   ALLOW_ARIA_ATTR: false,
@@ -190,6 +191,10 @@ var sanitizeHtml = (html) => {
   if (typeof DOMPurify === 'undefined' || typeof DOMPurify.sanitize !== 'function') {
     return _escape(source)
   }
+  // markdown-it emits table alignment as style="text-align:…"; style is
+  // forbidden, so convert it to the align attribute first (#27).
+  source = source.replace(/<(th|td)([^>]*) style="text-align:(left|center|right)"/g,
+    '<$1$2 align="$3"')
   try {
     return DOMPurify.sanitize(source, SANITIZE_CONFIG)
   }
@@ -1302,6 +1307,10 @@ var render = (source) => {
       return
     }
     var html = sanitizeHtml(res.html)
+    if (!html.replace(/<[^>]*>/g, '').trim() &&
+        !(state.meta && Object.keys(state.meta).length)) {
+      html = '<p class="mdv-empty">Dieses Dokument ist leer.</p>'
+    }
     if (state.meta && Object.keys(state.meta).length) {
       html = insertMetaCard(html, renderMetaCard(state.meta, state.metaRaw))
     }

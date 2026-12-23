@@ -1585,3 +1585,17 @@ body._theme-md-reader #_markdown.markdown-theme pre > code {
 .mdv-sort-btn { margin-left: .35em; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .55; font: inherit; }
 .mdv-sort-btn:hover, .mdv-sort-btn:focus-visible { opacity: 1; outline: 2px solid var(--mdv-accent); }
 code.mdv-copyable:focus-visible { outline: 2px solid var(--mdv-accent); }
+
+/* Rendering-Reste #28–#30 */
+.mdv-empty { opacity: .65; font-style: italic; }
+#_html img, #_html picture, #_html video { max-width: 100%; height: auto; }
+@media (max-width: 720px) {
+  #_html table { display: block; overflow-x: auto; max-width: 100%; }
+  #_html pre { overflow-x: auto; }
+}
+@media print {
+  html, body, #_html, .markdown-body {
+    background: #fff !important; color: #000 !important;
+  }
+  #_html a { color: #000 !important; }
+}
