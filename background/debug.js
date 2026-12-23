@@ -15,6 +15,7 @@ md.debug = ({storage}) => {
   var authenticated = false
   var expectedServerProof = ''
   var expiresAt = 0
+  var expiryTimer = null
 
   var validToken = (value) =>
     typeof value === 'string' && value.length >= 32
@@ -400,6 +401,22 @@ md.debug = ({storage}) => {
     add('error', 'service-worker', 'unhandledrejection', String(event.reason))
   })
 
+  var scheduleExpiry = () => {
+    if (expiryTimer) clearTimeout(expiryTimer)
+    expiryTimer = null
+    if (!enabled || !expiresAt) return
+    expiryTimer = setTimeout(() => {
+      expiryTimer = null
+      // Automatic end of agent access: disconnect, clear badge and
+      // delete token/opt-in from storage.
+      configure({})
+      try {
+        chrome.storage.local.remove(
+          ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugExpires'])
+      } catch (err) {}
+    }, Math.max(0, expiresAt - Date.now()))
+  }
+
   var configure = (cfg) => {
     cfg = cfg || {}
     expiresAt = typeof cfg.mdvDebugExpires === 'number' ? cfg.mdvDebugExpires : 0
@@ -416,9 +433,11 @@ md.debug = ({storage}) => {
       disconnect()
       logs = []
       updateBadge()
+      scheduleExpiry()
       return
     }
     updateBadge()
+    scheduleExpiry()
     if (changed && socket) disconnect()
     connect()
   }
