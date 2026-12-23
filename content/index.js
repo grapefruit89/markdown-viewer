@@ -48,71 +48,50 @@ var sendRuntimeMessage = (message, callback) => {
   }
 }
 
+// Debug logging is opt-in only (see tools/README.md). The content script
+// only ever learns the boolean flag, never the bridge token, and there is
+// deliberately no window.postMessage debug interface for web pages.
+var debugBridgeEnabled = false
+
 var debugLog = (level, message, data) => {
+  if (!debugBridgeEnabled) return
   try {
     sendRuntimeMessage({
       message: 'debug.log',
       level: level || 'info',
       source: 'content',
-      message: String(message === undefined ? '' : message),
+      text: String(message === undefined ? '' : message),
       data: data === undefined ? null : data,
     })
   }
   catch (err) {}
 }
 
-var debugBridgeEnabled = (() => {
-  try {
-    return runtimeAlive() && !chrome.runtime.getManifest().update_url
-  }
-  catch (err) {
-    return false
-  }
-})()
-
-if (debugBridgeEnabled) {
-  window.addEventListener('error', (event) => {
-    debugLog('error', event.message || 'error', {
-      filename: event.filename || null,
-      lineno: event.lineno || null,
-      colno: event.colno || null,
-    })
+try {
+  chrome.storage.local.get(['mdvDebugBridge'], (cfg) => {
+    debugBridgeEnabled = !chrome.runtime.lastError &&
+      !!cfg && cfg.mdvDebugBridge === true
   })
-  window.addEventListener('unhandledrejection', (event) => {
-    debugLog('error', 'unhandledrejection', {reason: String(event.reason)})
-  })
-  window.addEventListener('message', (event) => {
-    var req = event.data
-    if (!req || req.type !== 'mdv-debug-request') return
-    var reply = (ok, result) => {
-      try { window.postMessage({type: 'mdv-debug-response', id: req.id, ok, result}, '*') }
-      catch (err) {}
-    }
-    try {
-      if (req.cmd === 'ping') {
-        reply(true, {href: location.href, version: chrome.runtime.getManifest().version})
-      }
-      else if (req.cmd === 'getState') {
-        reply(true, {
-          href: location.href,
-          title: document.title,
-          readyState: document.readyState,
-          runtimeAlive: runtimeAlive(),
-          format: format,
-          viewerMounted: typeof viewerMounted !== 'undefined' ? viewerMounted : null,
-          hasHtml: typeof state !== 'undefined' && !!state.html,
-          bodyTextLength: document.body && document.body.innerText ? document.body.innerText.length : 0,
-        })
-      }
-      else {
-        reply(false, 'unknown command: ' + req.cmd)
-      }
-    }
-    catch (err) {
-      reply(false, err && err.message ? err.message : String(err))
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.mdvDebugBridge) {
+      debugBridgeEnabled = changes.mdvDebugBridge.newValue === true
     }
   })
 }
+catch (err) {
+  debugBridgeEnabled = false
+}
+
+window.addEventListener('error', (event) => {
+  debugLog('error', event.message || 'error', {
+    filename: event.filename || null,
+    lineno: event.lineno || null,
+    colno: event.colno || null,
+  })
+})
+window.addEventListener('unhandledrejection', (event) => {
+  debugLog('error', 'unhandledrejection', {reason: String(event.reason)})
+})
 
 var SANITIZE_CONFIG = {
   ALLOWED_TAGS: [
