@@ -52,31 +52,26 @@ md.compilers['markdown-it'] = (() => {
     return out.join('\n')
   }
 
+  var parser = null
+  var getParser = () => {
+    if (!parser) {
+      parser = mdit.mdit({
+        breaks: defaults.breaks, html: defaults.html,
+        linkify: defaults.linkify, langPrefix: defaults.langPrefix,
+      }).use(mdit.anchor, {slugify: (s) => new mdit.slugger().slug(s)})
+        .use(mdit.sub).use(mdit.sup).use(mdit.tasklists)
+        .use(mdit.footnote).use(mdit.deflist).use(mdit.mark)
+        .use(mdit.ins).use(mdit.abbr).use(mdit.cjk)
+    }
+    return parser
+  }
   var ctor = () => ({
     defaults,
     compile: (markdown) => {
       if (typeof markdown !== 'string') throw new Error('markdown must be a string')
       if (markdown.length > 2 * 1024 * 1024) throw new Error('document too large (2 MB limit)')
-      return mdit.mdit({
-        breaks: defaults.breaks,
-        html: defaults.html,
-        linkify: defaults.linkify,
-        langPrefix: defaults.langPrefix,
-      })
-        .use(mdit.anchor, {
-          slugify: (s) => new mdit.slugger().slug(s)
-        })
-        .use(mdit.sub)
-        .use(mdit.sup)
-        .use(mdit.tasklists)
-        .use(mdit.footnote)
-        .use(mdit.deflist)
-        .use(mdit.mark)
-        .use(mdit.ins)
-        .use(mdit.abbr)
-        .use(mdit.cjk)
-        // mdit.attrs stays OFF on purpose (issue #10): attribute syntax
-        // could spoof viewer IDs/classes; DOMPurify would strip the
+      // mdit.attrs stays OFF on purpose (issue #10).
+      return getParser().render(splitTableParagraphs(markdown))
         // dangerous parts, but the feature is not worth the surface.
         .render(splitTableParagraphs(markdown))
     }

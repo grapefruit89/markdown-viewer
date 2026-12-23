@@ -1,6 +1,8 @@
 
 md.detect = ({storage: {state, ready}, inject}) => {
 
+  // application/octet-stream stays rejected by decision (#11):
+  // it carries no format information and would match any download.
   var headers = {
     markdown: ['text/markdown', 'text/x-markdown', 'application/x-markdown', 'text/plain'],
     json: ['application/json', 'text/json', 'text/plain'],

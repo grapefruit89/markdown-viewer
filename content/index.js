@@ -2317,7 +2317,9 @@ var parseFrontmatter = (md) => {
       continue
     }
     var kv = /^(\s*)([A-Za-z0-9_.-]+)\s*[:=]\s*(.*)$/.exec(line)
-    if (kv && kv[1].length && currentKey && !Array.isArray(data[currentKey])) {
+    if (kv && kv[1].length && currentKey &&
+        (!Array.isArray(data[currentKey]) || !data[currentKey].length)) {
+      if (Array.isArray(data[currentKey])) delete data[currentKey]
       data[currentKey + '.' + kv[2]] = parseYamlScalar(kv[3])
       continue
     }
