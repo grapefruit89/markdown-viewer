@@ -22,7 +22,7 @@ var refreshFileAccess = () => {
       fileHint.hidden = true
       return
     }
-    fileHint.hidden = false
+    fileHint.hidden = allowed
     fileHint.classList.toggle('is-enabled', allowed)
     fileDetail.textContent = allowed
       ? 'Zugriff auf Datei-URLs ist aktiviert.'
@@ -47,15 +47,33 @@ var refreshFileAccess = () => {
 refreshFileAccess()
 window.addEventListener('focus', refreshFileAccess)
 
+var popupError = document.querySelector('#popup-error')
+var showPopupError = (text) => {
+  popupError.textContent = text
+  popupError.hidden = !text
+}
 chrome.runtime.sendMessage({message: 'popup'}, (res) => {
-  if (chrome.runtime.lastError || !res) return
+  if (chrome.runtime.lastError || !res) {
+    showPopupError('Erweiterung antwortet nicht. Bitte erneut öffnen.')
+    return
+  }
   input.checked = res.enabled !== false
   input.disabled = false
 })
-
 input.addEventListener('change', () => {
+  var wanted = input.checked
   chrome.runtime.sendMessage({
     message: 'popup.enabled',
-    enabled: input.checked
+    enabled: wanted
+  }, (res) => {
+    if (chrome.runtime.lastError || (res && res.ok === false)) {
+      input.checked = !wanted
+      showPopupError('Änderung konnte nicht gespeichert werden.')
+    }
+    else showPopupError('')
   })
+})
+document.querySelector('#open-options').addEventListener('click', () => {
+  if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage()
+  else chrome.tabs.create({url: chrome.runtime.getURL('options/index.html')})
 })
