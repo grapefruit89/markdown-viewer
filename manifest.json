@@ -1,38 +1,32 @@
 {
   "manifest_version": 3,
-  "name"            : "Markdown Viewer",
-  "version"         : "5.3",
+  "name": "Markdown Viewer",
+  "version": "6.0.0",
   "minimum_chrome_version": "158",
-  "description"     : "Chrome-only Markdown-Reader: Dark Mode, ToC, sortierbare Tabellen, Link-Vorschau, Syntax-Highlighting",
-
+  "description": "Chrome-only Markdown-Reader: Dark Mode, ToC, sortierbare Tabellen, Link-Vorschau, Syntax-Highlighting",
   "homepage_url": "https://github.com/grapefruit89/markdown-viewer",
-
   "icons": {
-    "16" : "/icons/default/16x16.png",
-    "19" : "/icons/default/19x19.png",
-    "38" : "/icons/default/38x38.png",
-    "48" : "/icons/default/48x48.png",
+    "16": "/icons/default/16x16.png",
+    "19": "/icons/default/19x19.png",
+    "38": "/icons/default/38x38.png",
+    "48": "/icons/default/48x48.png",
     "128": "/icons/default/128x128.png"
   },
-
   "action": {
     "default_icon": {
-      "16" : "/icons/default/16x16.png",
-      "19" : "/icons/default/19x19.png",
-      "38" : "/icons/default/38x38.png",
-      "48" : "/icons/default/48x48.png",
-      "128" : "/icons/default/128x128.png"
+      "16": "/icons/default/16x16.png",
+      "19": "/icons/default/19x19.png",
+      "38": "/icons/default/38x38.png",
+      "48": "/icons/default/48x48.png",
+      "128": "/icons/default/128x128.png"
     },
     "default_title": "Markdown Viewer",
     "default_popup": "/popup/index.html"
   },
-
-  "background" : {
+  "background": {
     "service_worker": "/background/index.js"
   },
-
   "options_page": "/options/index.html",
-
   "web_accessible_resources": [
     {
       "matches": [
@@ -49,7 +43,6 @@
       ]
     }
   ],
-
   "content_scripts": [
     {
       "matches": [
@@ -84,21 +77,17 @@
       "run_at": "document_start"
     }
   ],
-
   "permissions": [
     "storage",
     "scripting",
     "nativeMessaging"
   ],
-
   "host_permissions": [
     "file:///*"
   ],
-
   "optional_host_permissions": [
     "*://*/"
   ],
-
   "optional_permissions": [
     "webRequest"
   ]

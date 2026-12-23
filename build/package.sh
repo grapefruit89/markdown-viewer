@@ -40,7 +40,7 @@ for stale in ('manifest.chrome.json', 'manifest.firefox.json'):
 
 # Explicit allowlist: extension runtime only. tools/, tests/, build/,
 # examples/ and docs are deliberately not part of the package.
-include_files = ['manifest.json', 'LICENSE']
+include_files = ['manifest.json', 'LICENSE', 'THIRD-PARTY-NOTICES.md']
 include_dirs = ['background', 'content', 'icons', 'options', 'popup',
                 'themes', 'vendor']
 

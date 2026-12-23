@@ -71,7 +71,7 @@ var Custom = () => {
 
   var oncreate = {
     ripple: (vnode) => {
-      mdc.ripple.MDCRipple.attachTo(vnode.dom)
+      /* ripple removed with MDC (#25) */
     }
   }
 
