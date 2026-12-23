@@ -1957,6 +1957,9 @@ var bindPreviewEvents = () => {
   // rendering model, CSS cannot reveal it. Open for print, restore after.
   var printClosedDetails = []
   var openDetailsForPrint = () => {
+    // beforeprint and matchMedia both fire; second call must not
+    // overwrite the captured list with [] (already-open details).
+    if (printClosedDetails.length) return
     printClosedDetails = Array.from(
       document.querySelectorAll('#_html details:not([open])'))
     printClosedDetails.forEach((d) => { d.open = true })
