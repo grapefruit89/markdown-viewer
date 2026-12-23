@@ -93,6 +93,8 @@ window.addEventListener('unhandledrejection', (event) => {
   debugLog('error', 'unhandledrejection', {reason: String(event.reason)})
 })
 
+// Inline SVG/MathML stay forbidden by decision (#27): documents use
+// images instead; this avoids a large sanitizer surface.
 var SANITIZE_CONFIG = {
   ALLOWED_TAGS: [
     'a', 'abbr', 'article', 'aside', 'b', 'blockquote', 'br', 'caption', 'code',
@@ -106,10 +108,11 @@ var SANITIZE_CONFIG = {
   ALLOWED_ATTR: [
     'alt', 'aria-hidden', 'checked', 'cite', 'class', 'colspan', 'datetime',
     'align', 'decoding', 'disabled', 'height', 'href', 'id', 'loading', 'name', 'open', 'rel',
-    'role', 'rowspan', 'scope', 'src', 'target', 'width',
+    'dir', 'label', 'lang', 'reversed', 'role', 'rowspan', 'scope', 'sizes', 'src',
+    'target', 'value', 'width',
     'srcset', 'start', 'title', 'type',
   ],
-  ALLOW_ARIA_ATTR: false,
+  ALLOW_ARIA_ATTR: true,
   ALLOW_DATA_ATTR: false,
   FORBID_TAGS: [
     'base', 'button', 'embed', 'form', 'frame', 'frameset', 'iframe', 'link',
@@ -1962,8 +1965,10 @@ var bindPreviewEvents = () => {
 function mount () {
   var pre = $('pre')
   if (!pre) {
-    restoreVisibility()
-    return
+    // Empty file: Chrome shows no <pre>; create one so viewer chrome,
+    // placeholder and raw access still mount (#28).
+    pre = document.createElement('pre')
+    document.body.appendChild(pre)
   }
   originalTitle = document.title
   if (state.format.kind === 'markdown') {
