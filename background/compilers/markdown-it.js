@@ -71,9 +71,7 @@ md.compilers['markdown-it'] = (() => {
       if (typeof markdown !== 'string') throw new Error('markdown must be a string')
       if (markdown.length > 2 * 1024 * 1024) throw new Error('document too large (2 MB limit)')
       // mdit.attrs stays OFF on purpose (issue #10).
-      return getParser().render(splitTableParagraphs(markdown))
-        // dangerous parts, but the feature is not worth the surface.
-        .render(splitTableParagraphs(markdown))
+      return getParser().render(splitTableParagraphs(markdown), {})
     }
   })
 
