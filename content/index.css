@@ -1585,3 +1585,26 @@ body._theme-md-reader #_markdown.markdown-theme pre > code {
 .mdv-sort-btn { margin-left: .35em; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .55; font: inherit; }
 .mdv-sort-btn:hover, .mdv-sort-btn:focus-visible { opacity: 1; outline: 2px solid var(--mdv-accent); }
 code.mdv-copyable:focus-visible { outline: 2px solid var(--mdv-accent); }
+
+/* Rendering-Reste #28–#30 */
+.mdv-empty { opacity: .65; font-style: italic; }
+#_html img, #_html picture, #_html video { max-width: 100%; height: auto; }
+@media (max-width: 720px) {
+  body._toc-left, body._toc-right { padding-left: 0 !important; padding-right: 0 !important; }
+  #_toc { display: none !important; }
+  body._theme-md-reader #_html table.mdv-table, #_html table {
+    display: block !important; overflow-x: auto !important; max-width: 100% !important;
+  }
+  #_html pre { overflow-x: auto; }
+}
+@media print {
+  html, body, body._theme-md-reader, #_html, .markdown-body,
+  body._theme-md-reader #_html * {
+    background: #fff !important; background-color: #fff !important;
+    color: #000 !important; border-color: #999 !important;
+  }
+  #_html a { color: #000 !important; }
+  #_html a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; }
+  pre, blockquote, table { break-inside: auto !important; }
+  tr, img { break-inside: avoid; }
+}
