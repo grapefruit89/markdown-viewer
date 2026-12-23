@@ -71,6 +71,10 @@
         "file:///*.js",
         "file:///*.mjs",
         "file:///*.py",
+        "file:///*.txt",
+        "file:///*.jsonc",
+        "file:///*.zsh",
+        "file:///*.cjs",
         "file:///*.toml"
       ],
       "js": [

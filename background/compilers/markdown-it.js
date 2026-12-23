@@ -15,16 +15,22 @@ md.compilers['markdown-it'] = (() => {
   var splitTableParagraphs = (markdown) => {
     var lines = markdown.split('\n')
     var out = []
-    var inFence = false
+    var fence = null
     var inTable = false
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i]
-      if (/^\s*(```|~~~)/.test(line)) {
-        inFence = !inFence
+      var fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line)
+      if (fenceMatch) {
+        var marker = fenceMatch[1]
+        if (!fence) fence = marker
+        else if (marker.charAt(0) === fence.charAt(0) &&
+                 marker.length >= fence.length &&
+                 /^\s*(`{3,}|~{3,})\s*$/.test(line)) fence = null
         inTable = false
         out.push(line)
         continue
       }
+      var inFence = !!fence
       if (!inFence) {
         var hasPipe = line.indexOf('|') !== -1
         if (inTable && line.trim() && !hasPipe) {
@@ -48,8 +54,10 @@ md.compilers['markdown-it'] = (() => {
 
   var ctor = () => ({
     defaults,
-    compile: (markdown) =>
-      mdit.mdit({
+    compile: (markdown) => {
+      if (typeof markdown !== 'string') throw new Error('markdown must be a string')
+      if (markdown.length > 2 * 1024 * 1024) throw new Error('document too large (2 MB limit)')
+      return mdit.mdit({
         breaks: defaults.breaks,
         html: defaults.html,
         linkify: defaults.linkify,
@@ -71,6 +79,7 @@ md.compilers['markdown-it'] = (() => {
         // could spoof viewer IDs/classes; DOMPurify would strip the
         // dangerous parts, but the feature is not worth the surface.
         .render(splitTableParagraphs(markdown))
+    }
   })
 
   return Object.assign(ctor, {defaults})

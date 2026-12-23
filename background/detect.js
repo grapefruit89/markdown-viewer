@@ -2,14 +2,14 @@
 md.detect = ({storage: {state, ready}, inject}) => {
 
   var headers = {
-    markdown: ['text/markdown', 'text/x-markdown', 'text/plain'],
+    markdown: ['text/markdown', 'text/x-markdown', 'application/x-markdown', 'text/plain'],
     json: ['application/json', 'text/json', 'text/plain'],
     source: {
       nix: ['text/plain', 'text/x-nix', 'application/x-nix'],
-      yaml: ['text/plain', 'text/yaml', 'application/yaml', 'application/x-yaml'],
+      yaml: ['text/plain', 'text/yaml', 'text/x-yaml', 'application/yaml', 'application/x-yaml'],
       bash: ['text/plain', 'text/x-shellscript', 'application/x-sh', 'application/x-shellscript'],
       javascript: ['text/plain', 'text/javascript', 'application/javascript', 'application/x-javascript'],
-      python: ['text/plain', 'text/x-python', 'application/x-python'],
+      python: ['text/plain', 'text/x-python', 'text/x-python-script', 'application/x-python'],
       toml: ['text/plain', 'application/toml', 'text/toml', 'application/x-toml'],
     },
   }

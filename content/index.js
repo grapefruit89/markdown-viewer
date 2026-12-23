@@ -2163,7 +2163,7 @@ function mount () {
 }
 
 var anchors = (html) =>
-  html.replace(/(<h[1-6] id="(.*?)">)/g, (header, _, id) =>
+  html.replace(/(<h[1-6]\b[^>]*\bid="([^"]*)"[^>]*>)/g, (header, _, id) =>
     header +
     '<a class="anchor" name="' + id + '" href="#' + id + '" aria-label="Link zu diesem Abschnitt">#</a>'
   )
@@ -2316,7 +2316,12 @@ var parseFrontmatter = (md) => {
       data[currentKey].push(parseYamlScalar(listMatch[1]))
       continue
     }
-    var kv = /^([A-Za-z0-9_.-]+)\s*[:=]\s*(.*)$/.exec(line)
+    var kv = /^(\s*)([A-Za-z0-9_.-]+)\s*[:=]\s*(.*)$/.exec(line)
+    if (kv && kv[1].length && currentKey && !Array.isArray(data[currentKey])) {
+      data[currentKey + '.' + kv[2]] = parseYamlScalar(kv[3])
+      continue
+    }
+    if (kv) kv = [kv[0], kv[2], kv[3]]
     if (!kv) continue
     currentKey = kv[1]
     var val = kv[2].trim()
@@ -2364,6 +2369,11 @@ var renderMetaCard = (meta, raw) => {
     ['related', 'Verwandt'],
   ]
   var fields = []
+  var known = new Set(fieldDefs.map(([key]) => key)
+    .concat(['type', 'status', 'tags', 'summary', 'aliases', 'title']))
+  Object.keys(meta).forEach((key) => {
+    if (!known.has(key)) fieldDefs.push([key, key])
+  })
   fieldDefs.forEach(([key, label]) => {
     var value = meta[key]
     if (value === undefined || value === null || value === '' ||
