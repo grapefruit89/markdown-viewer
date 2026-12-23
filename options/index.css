@@ -358,3 +358,10 @@ body.dark .navbar {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--mdv-scrollbar-thumb-hover);
 }
+
+/* Bootstrap/MDC replacement (#25): minimal grid + buttons */
+.row{display:flex;flex-wrap:wrap;gap:1rem}
+.col-12{flex:1 1 100%}.col-xxl-6,.col-xl-6,.col-lg-6,.col-md-6{flex:1 1 45%}
+.col-xxl-10,.col-xl-10,.col-lg-9,.col-md-8{flex:1 1 70%}
+.col-xxl-2,.col-xl-2,.col-lg-3,.col-md-4{flex:1 1 20%}
+.mdc-button{padding:.5rem 1rem;border:1px solid #888;border-radius:6px;cursor:pointer}

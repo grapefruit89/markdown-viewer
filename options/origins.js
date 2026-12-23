@@ -141,10 +141,10 @@ var Origins = () => {
 
   var oncreate = {
     ripple: (vnode) => {
-      mdc.ripple.MDCRipple.attachTo(vnode.dom)
+      /* ripple removed with MDC (#25) */
     },
     textfield: (vnode) => {
-      mdc.textfield.MDCTextField.attachTo(vnode.dom)
+      /* textfield removed with MDC (#25) */
     }
   }
 
