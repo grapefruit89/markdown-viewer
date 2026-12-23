@@ -121,3 +121,25 @@ test('fake server proof is rejected', async () => {
   await socket.receive({id: 3, cmd: 'ping'})
   assert.equal(socket.sent.some((message) => message.id === 3), false)
 })
+
+test('agent access: status message and expiry', () => {
+  const on = loadDebug({
+    mdvDebugBridge: true,
+    mdvDebugToken: TOKEN,
+    mdvDebugExpires: Date.now() + 60000,
+  })
+  assert.equal(on.sockets.length, 1)
+  let status
+  assert.equal(on.debug.handleMessage(
+    {message: 'debug.status'}, {}, (res) => { status = res }), true)
+  assert.equal(status.enabled, true)
+  assert.equal(status.authenticated, false)
+  assert.ok(status.expiresAt > Date.now())
+
+  const expired = loadDebug({
+    mdvDebugBridge: true,
+    mdvDebugToken: TOKEN,
+    mdvDebugExpires: Date.now() - 1000,
+  })
+  assert.equal(expired.sockets.length, 0)
+})

@@ -14,6 +14,7 @@ md.debug = ({storage}) => {
   var connected = false
   var authenticated = false
   var expectedServerProof = ''
+  var expiresAt = 0
 
   var validToken = (value) =>
     typeof value === 'string' && value.length >= 32
@@ -31,6 +32,17 @@ md.debug = ({storage}) => {
     catch (err) {
       return false
     }
+  }
+
+  var updateBadge = () => {
+    try {
+      if (!chrome.action || !chrome.action.setBadgeText) return
+      chrome.action.setBadgeText({text: authenticated ? '●' : enabled ? '○' : ''})
+      if (chrome.action.setBadgeBackgroundColor) {
+        chrome.action.setBadgeBackgroundColor({color: authenticated ? '#16a34a' : '#d97706'})
+      }
+    }
+    catch (err) {}
   }
 
   var hex = (buffer) => Array.from(new Uint8Array(buffer))
@@ -131,7 +143,13 @@ md.debug = ({storage}) => {
     }
   })
 
+  var expired = () => expiresAt > 0 && Date.now() > expiresAt
+
   var handleCommand = async (cmd, args) => {
+    if (expired()) {
+      configure({})
+      throw new Error('agent access expired')
+    }
     args = args || {}
     if (cmd === 'ping') {
       return {pong: Date.now(), version: chrome.runtime.getManifest().version}
@@ -308,6 +326,7 @@ md.debug = ({storage}) => {
           authenticated = true
           expectedServerProof = ''
           add('info', 'debug', 'bridge connected', {url})
+          updateBadge()
         }
         else if (msg.type === 'auth-ok') {
           disconnect()
@@ -333,6 +352,7 @@ md.debug = ({storage}) => {
       connected = false
       expectedServerProof = ''
       socket = null
+      updateBadge()
       if (wasAuthenticated) add('warn', 'debug', 'bridge disconnected', {url})
       scheduleReconnect()
     }
@@ -350,6 +370,15 @@ md.debug = ({storage}) => {
   }
 
   var handleMessage = (req, sender, sendResponse) => {
+    if (req && req.message === 'debug.status') {
+      try {
+        sendResponse({
+          enabled, connected, authenticated,
+          expiresAt: expiresAt || null,
+        })
+      } catch (err) {}
+      return true
+    }
     if (!req || req.message !== 'debug.log') return false
     if (!enabled) {
       try { sendResponse({ok: false, error: 'debug bridge disabled'}) } catch (err) {}
@@ -373,7 +402,9 @@ md.debug = ({storage}) => {
 
   var configure = (cfg) => {
     cfg = cfg || {}
-    var nextEnabled = cfg.mdvDebugBridge === true && validToken(cfg.mdvDebugToken)
+    expiresAt = typeof cfg.mdvDebugExpires === 'number' ? cfg.mdvDebugExpires : 0
+    var nextEnabled = cfg.mdvDebugBridge === true && validToken(cfg.mdvDebugToken) &&
+      !expired()
     var nextUrl = cfg.mdvDebugUrl === undefined ? DEFAULT_URL : String(cfg.mdvDebugUrl)
     if (!validUrl(nextUrl)) nextEnabled = false
     var changed = nextEnabled !== enabled ||
@@ -384,15 +415,17 @@ md.debug = ({storage}) => {
     if (!enabled) {
       disconnect()
       logs = []
+      updateBadge()
       return
     }
+    updateBadge()
     if (changed && socket) disconnect()
     connect()
   }
 
   try {
     chrome.storage.local.get(
-      ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl'],
+      ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl', 'mdvDebugExpires'],
       (cfg) => {
         if (chrome.runtime.lastError) return
         configure(cfg)
@@ -400,9 +433,9 @@ md.debug = ({storage}) => {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return
       if (!changes.mdvDebugBridge && !changes.mdvDebugToken &&
-          !changes.mdvDebugUrl) return
+          !changes.mdvDebugUrl && !changes.mdvDebugExpires) return
       chrome.storage.local.get(
-        ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl'],
+        ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl', 'mdvDebugExpires'],
         (cfg) => {
           if (!chrome.runtime.lastError) configure(cfg)
         })
