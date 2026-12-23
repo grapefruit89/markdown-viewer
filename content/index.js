@@ -1953,6 +1953,27 @@ var bindPreviewEvents = () => {
     if (previewState.visible) hidePreviewNow()
   })
   window.addEventListener('scroll', hidePreviewNow, {passive: true})
+  // Print (#30): closed <details> content is hidden by Chrome's
+  // rendering model, CSS cannot reveal it. Open for print, restore after.
+  var printClosedDetails = []
+  var openDetailsForPrint = () => {
+    printClosedDetails = Array.from(
+      document.querySelectorAll('#_html details:not([open])'))
+    printClosedDetails.forEach((d) => { d.open = true })
+  }
+  var restoreDetailsAfterPrint = () => {
+    printClosedDetails.forEach((d) => { d.open = false })
+    printClosedDetails = []
+  }
+  window.addEventListener('beforeprint', openDetailsForPrint)
+  window.addEventListener('afterprint', restoreDetailsAfterPrint)
+  var printQuery = window.matchMedia('print')
+  if (printQuery.addEventListener) {
+    printQuery.addEventListener('change', (e) => {
+      if (e.matches) openDetailsForPrint()
+      else restoreDetailsAfterPrint()
+    })
+  }
   window.addEventListener('resize', () => {
     rawTopCache = {}
     hidePreviewNow()
