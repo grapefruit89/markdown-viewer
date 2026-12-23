@@ -683,8 +683,7 @@ var sortTableByHeader = (th) => {
     table.dataset.mdvOriginalOrder = '1'
   }
   var isSummary = (row) =>
-    /summe|gesamt|total/i.test(row.textContent || '') ||
-    Array.from(row.children).some((c) => c.colSpan > 1)
+    /summe|gesamt|total/i.test(row.textContent || '')
   var rows = allRows.filter((row) => !isSummary(row))
   var summary = allRows.filter(isSummary)
   var col = th.cellIndex
@@ -700,10 +699,18 @@ var sortTableByHeader = (th) => {
   else {
     th.classList.add('mdv-sort-' + nextDir)
     th.setAttribute('aria-sort', nextDir === 'asc' ? 'ascending' : 'descending')
+    var cellAt = (row) => {
+      var index = 0
+      for (var cell of row.children) {
+        if (index + cell.colSpan > col) return cell
+        index += cell.colSpan
+      }
+      return null
+    }
     rows.sort((a, b) => {
       var cmp = mdvCompareCells(
-        a.children[col] ? a.children[col].textContent : '',
-        b.children[col] ? b.children[col].textContent : '')
+        cellAt(a) ? cellAt(a).textContent : '',
+        cellAt(b) ? cellAt(b).textContent : '')
       return nextDir === 'asc' ? cmp : -cmp
     })
   }

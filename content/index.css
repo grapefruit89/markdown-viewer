@@ -1555,12 +1555,12 @@ body._theme-md-reader #_markdown.mdv-reader-raw pre .token.punctuation {
   color: var(--mdv-syn-mono1);
 }
 
-/*raw markdown: never horizontal scroll, wrap long lines instead*/
+/*raw markdown: preserve table/code alignment, scroll horizontally*/
 body._theme-md-reader #_markdown.markdown-theme pre,
 body._theme-md-reader #_markdown.markdown-theme pre > code {
-  overflow-x: hidden;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
