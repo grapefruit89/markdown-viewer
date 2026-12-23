@@ -940,11 +940,16 @@ var scrollToAnchor = (id, highlight) => {
     highlightTargets = [target]
   }
   var rect = target.getBoundingClientRect()
-  var targetTop = rect.top + window.scrollY + rect.height / 2
   var viewport = window.innerHeight || document.documentElement.clientHeight
   var maxScroll = Math.max(0, document.documentElement.scrollHeight - viewport)
-  var top = Math.min(maxScroll, Math.max(0, targetTop - viewport / 2))
-  window.scrollTo({top: top, behavior: 'smooth'})
+  // Center only table rows; headings land near the top like native anchors.
+  var isRow = target.tagName === 'TR'
+  var targetTop = rect.top + window.scrollY + (isRow ? rect.height / 2 : 0)
+  var top = Math.min(maxScroll, Math.max(0,
+    isRow ? targetTop - viewport / 2 : targetTop - 16))
+  var reduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({top: top, behavior: reduced ? 'auto' : 'smooth'})
   if (highlight) highlightAnchorTarget(highlightTargets)
   return true
 }
@@ -1108,7 +1113,7 @@ document.addEventListener('click', (e) => {
           e.preventDefault()
           pinTocActive(a)
           try {
-            history.replaceState(null, '', href)
+            history.pushState(null, '', href)
           }
           catch (err) {}
           return
@@ -1121,7 +1126,7 @@ document.addEventListener('click', (e) => {
         e.preventDefault()
         pinTocActive(a)
         try {
-          history.replaceState(null, '', href)
+          history.pushState(null, '', href)
         }
         catch (err) {}
         return
@@ -1138,7 +1143,7 @@ document.addEventListener('click', (e) => {
   if (scrollToAnchor(contentId, true)) {
     e.preventDefault()
     try {
-      history.replaceState(null, '', contentHref)
+      history.pushState(null, '', contentHref)
     }
     catch (err) {}
   }
@@ -2104,7 +2109,7 @@ function mount () {
 var anchors = (html) =>
   html.replace(/(<h[1-6] id="(.*?)">)/g, (header, _, id) =>
     header +
-    '<a class="anchor" name="' + id + '" href="#' + id + '" aria-hidden="true"></a>'
+    '<a class="anchor" name="' + id + '" href="#' + id + '" aria-label="Link zu diesem Abschnitt">#</a>'
   )
 
 var toc = (() => {
