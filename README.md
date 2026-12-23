@@ -93,9 +93,10 @@ großen Umbau neu ausgerichtet:
   TOML werden als Quelltext mit Highlighting dargestellt;
   JSON-Link-Checks markieren fehlende lokale JSON-Dateien
 - **Inline-Code** ist per Klick kopierbar
-- **Debug-Bridge** für unpacked Installationen
-  (`background/debug.js`, `tools/mdv-debug-server.py`) – nur für die
-  eigene Entwicklung gedacht, siehe Sicherheitshinweis unten
+- **Debug-Bridge** als Opt-in mit Token (`background/debug.js`,
+  `tools/mdv-debug-server.py`) – standardmäßig aus, auch bei unpacked
+  Installationen; Einrichtung und Sicherheit stehen in
+  [`tools/README.md`](tools/README.md)
 
 ### Feste Einstellungen statt Optionsmatrix
 
@@ -146,9 +147,13 @@ Es gibt keine automatischen Updates; Aktualisierung erfolgt per
 - Gerendertes HTML wird mit DOMPurify sanitisiert; trotzdem gilt:
   Nur Origins freigeben, denen man vertraut.
 - Die **Debug-Bridge** ist für die lokale Entwicklung gedacht und
-  startet bei unpacked Installationen automatisch. Sie sollte nicht
-  in Umgebungen laufen, in denen fremde lokale Prozesse nicht
-  vertrauenswürdig sind.
+  standardmäßig aus, auch bei unpacked Installationen. Sie startet nur
+  nach ausdrücklichem Opt-in (`mdvDebugBridge: true`) zusammen mit
+  einem Token (mindestens 32 Zeichen) in `chrome.storage.local`,
+  verbindet sich ausschließlich über Loopback und authentifiziert sich
+  gegenseitig per HMAC; der Server startet nur mit
+  `MDV_DEBUG_TOKEN`. Details und Einrichtung stehen in
+  [`tools/README.md`](tools/README.md).
 - Der **Native-Messaging-Host** öffnet nur Ordner innerhalb des
   Home-Verzeichnisses und muss separat als Native Host registriert
   werden; ohne Registrierung greift der Tab-Fallback.
