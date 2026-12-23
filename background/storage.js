@@ -8,12 +8,17 @@ md.storage = () => {
 
   var state = {}
 
-  async function set (options) {
-    await chrome.storage.sync.set(options)
-    Object.assign(state, options)
-  }
-
-  chrome.storage.sync.get((res) => {
+  // Resolves once the persisted state is loaded and migrated. Detection,
+  // messages and writes queue behind this promise, so a cold service
+  // worker never acts on an empty state (issue #3).
+  var ready = (async () => {
+    var res = {}
+    try {
+      res = await chrome.storage.sync.get(null) || {}
+    }
+    catch (err) {
+      res = {}
+    }
     md.storage.bug(res)
 
     Object.assign(state, JSON.parse(JSON.stringify(
@@ -24,13 +29,29 @@ md.storage = () => {
 
     if (res.marked !== undefined || res.remark !== undefined ||
         res['markdown-it'] !== undefined || res.compiler !== undefined) {
-      chrome.storage.sync.remove(['marked', 'remark', 'markdown-it', 'compiler'])
+      try {
+        await chrome.storage.sync.remove(
+          ['marked', 'remark', 'markdown-it', 'compiler'])
+      }
+      catch (err) {}
     }
 
-    set(state)
-  })
+    try {
+      await chrome.storage.sync.set(state)
+    }
+    catch (err) {}
+    return state
+  })()
 
-  return {defaults, state, set}
+  async function set (options) {
+    // Queue behind the initial load: an early popup/options write must
+    // not be overwritten by the load finishing afterwards.
+    await ready
+    Object.assign(state, options)
+    await chrome.storage.sync.set(options)
+  }
+
+  return {defaults, state, set, ready}
 }
 
 md.storage.defaults = () => {
