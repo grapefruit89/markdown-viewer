@@ -1,18 +1,58 @@
 md.debug = ({storage}) => {
   var MAX_LOGS = 500
+  var DEFAULT_URL = 'ws://127.0.0.1:8765/mdv'
   var logs = []
   var socket = null
   var reconnectTimer = null
-  var url = 'ws://127.0.0.1:8765/mdv'
+  var url = DEFAULT_URL
+  // The bridge is a development tool with powerful commands (file probes,
+  // tab listing, link clicks). It is therefore OFF by default in every
+  // install type and only starts after an explicit opt-in plus a shared
+  // token in chrome.storage.local. See tools/README.md.
   var enabled = false
+  var token = ''
   var connected = false
+  var authenticated = false
+  var expectedServerProof = ''
 
-  try {
-    // Only auto-enable in unpacked/dev installs (no Chrome Web Store update URL).
-    enabled = !chrome.runtime.getManifest().update_url
+  var validToken = (value) =>
+    typeof value === 'string' && value.length >= 32
+
+  var validUrl = (value) => {
+    try {
+      var parsed = new URL(String(value || ''))
+      return parsed.protocol === 'ws:' &&
+        (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' ||
+          parsed.hostname === '[::1]') &&
+        parsed.pathname === '/mdv' &&
+        !parsed.username && !parsed.password &&
+        !parsed.search && !parsed.hash
+    }
+    catch (err) {
+      return false
+    }
   }
-  catch (err) {
-    enabled = false
+
+  var hex = (buffer) => Array.from(new Uint8Array(buffer))
+    .map((byte) => byte.toString(16).padStart(2, '0')).join('')
+
+  var proofFor = async (label, nonce) => {
+    var key = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(token),
+      {name: 'HMAC', hash: 'SHA-256'}, false, ['sign'])
+    var signature = await crypto.subtle.sign(
+      'HMAC', key,
+      new TextEncoder().encode(label + ':' + nonce + ':' + chrome.runtime.id))
+    return hex(signature)
+  }
+
+  var proofsEqual = (a, b) => {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+      return false
+    }
+    var diff = 0
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+    return diff === 0
   }
 
   var safeData = (data) => {
@@ -26,8 +66,9 @@ md.debug = ({storage}) => {
     }
   }
 
-  var sendSocket = (payload) => {
+  var sendSocket = (payload, allowUnauthenticated) => {
     if (!socket || socket.readyState !== 1) return false
+    if (!authenticated && !allowUnauthenticated) return false
     try {
       socket.send(JSON.stringify(payload))
       return true
@@ -38,6 +79,7 @@ md.debug = ({storage}) => {
   }
 
   var add = (level, source, message, data) => {
+    if (!enabled) return null
     var entry = {
       ts: Date.now(),
       level: String(level || 'info'),
@@ -55,7 +97,9 @@ md.debug = ({storage}) => {
     var manifest = {}
     try { manifest = chrome.runtime.getManifest() } catch (err) {}
     return {
+      enabled,
       connected,
+      authenticated,
       url,
       manifest: {
         name: manifest.name,
@@ -201,8 +245,23 @@ md.debug = ({storage}) => {
     throw new Error('unknown command: ' + cmd)
   }
 
+  var disconnect = () => {
+    authenticated = false
+    connected = false
+    expectedServerProof = ''
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = null
+    }
+    if (socket) {
+      var old = socket
+      socket = null
+      try { old.close() } catch (err) {}
+    }
+  }
+
   var connect = () => {
-    if (!enabled || socket) return
+    if (!enabled || !validToken(token) || !validUrl(url) || socket) return
     try {
       socket = new WebSocket(url)
     }
@@ -211,20 +270,54 @@ md.debug = ({storage}) => {
       scheduleReconnect()
       return
     }
+    var current = socket
     socket.onopen = () => {
+      // Wait for the server challenge. Nothing is sent yet, so a fake
+      // local server learns neither the token nor any log/state data.
       connected = true
-      sendSocket({
-        type: 'hello',
-        version: chrome.runtime.getManifest().version,
-        extensionId: chrome.runtime.id,
-      })
-      add('info', 'debug', 'bridge connected', {url})
     }
     socket.onmessage = async (event) => {
+      if (socket !== current) return
       var msg
       try { msg = JSON.parse(event.data) }
       catch (err) { return }
-      if (!msg || !msg.id) return
+      if (!msg) return
+
+      if (!authenticated) {
+        if (msg.type === 'auth-challenge' &&
+            typeof msg.nonce === 'string' && /^[0-9a-f]{64}$/.test(msg.nonce)) {
+          try {
+            expectedServerProof = await proofFor('server', msg.nonce)
+            var clientProof = await proofFor('client', msg.nonce)
+            sendSocket({
+              type: 'hello',
+              version: chrome.runtime.getManifest().version,
+              extensionId: chrome.runtime.id,
+              proof: clientProof,
+            }, true)
+          }
+          catch (err) {
+            disconnect()
+            scheduleReconnect()
+          }
+        }
+        else if (msg.type === 'auth-ok' &&
+            proofsEqual(msg.proof, expectedServerProof)) {
+          // Mutual authentication: only a server that knows the token
+          // can produce this proof, so commands are accepted from here.
+          authenticated = true
+          expectedServerProof = ''
+          add('info', 'debug', 'bridge connected', {url})
+        }
+        else if (msg.type === 'auth-ok') {
+          disconnect()
+          scheduleReconnect()
+        }
+        // Anything else before authentication is ignored.
+        return
+      }
+
+      if (!msg.id) return
       try {
         var result = await handleCommand(msg.cmd, msg.args)
         sendSocket({id: msg.id, ok: true, result})
@@ -234,10 +327,13 @@ md.debug = ({storage}) => {
       }
     }
     socket.onclose = () => {
-      var wasConnected = connected
+      if (socket !== current) return
+      var wasAuthenticated = authenticated
+      authenticated = false
       connected = false
+      expectedServerProof = ''
       socket = null
-      if (wasConnected) add('warn', 'debug', 'bridge disconnected', {url})
+      if (wasAuthenticated) add('warn', 'debug', 'bridge disconnected', {url})
       scheduleReconnect()
     }
     socket.onerror = () => {
@@ -246,7 +342,7 @@ md.debug = ({storage}) => {
   }
 
   var scheduleReconnect = () => {
-    if (!enabled || reconnectTimer) return
+    if (!enabled || !validToken(token) || !validUrl(url) || reconnectTimer) return
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null
       connect()
@@ -255,7 +351,11 @@ md.debug = ({storage}) => {
 
   var handleMessage = (req, sender, sendResponse) => {
     if (!req || req.message !== 'debug.log') return false
-    add(req.level || 'info', req.source || 'content', req.message || '', req.data)
+    if (!enabled) {
+      try { sendResponse({ok: false, error: 'debug bridge disabled'}) } catch (err) {}
+      return true
+    }
+    add(req.level || 'info', req.source || 'content', req.text || '', req.data)
     try { sendResponse({ok: true}) } catch (err) {}
     return true
   }
@@ -271,16 +371,47 @@ md.debug = ({storage}) => {
     add('error', 'service-worker', 'unhandledrejection', String(event.reason))
   })
 
+  var configure = (cfg) => {
+    cfg = cfg || {}
+    var nextEnabled = cfg.mdvDebugBridge === true && validToken(cfg.mdvDebugToken)
+    var nextUrl = cfg.mdvDebugUrl === undefined ? DEFAULT_URL : String(cfg.mdvDebugUrl)
+    if (!validUrl(nextUrl)) nextEnabled = false
+    var changed = nextEnabled !== enabled ||
+      (cfg.mdvDebugToken || '') !== token || nextUrl !== url
+    enabled = nextEnabled
+    token = validToken(cfg.mdvDebugToken) ? cfg.mdvDebugToken : ''
+    url = validUrl(nextUrl) ? nextUrl : DEFAULT_URL
+    if (!enabled) {
+      disconnect()
+      logs = []
+      return
+    }
+    if (changed && socket) disconnect()
+    connect()
+  }
+
   try {
-    chrome.storage.local.get({mdvDebugBridge: enabled, mdvDebugUrl: url}, (cfg) => {
-      if (chrome.runtime.lastError) return
-      enabled = cfg.mdvDebugBridge !== false
-      if (cfg.mdvDebugUrl) url = String(cfg.mdvDebugUrl)
-      if (enabled) connect()
+    chrome.storage.local.get(
+      ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl'],
+      (cfg) => {
+        if (chrome.runtime.lastError) return
+        configure(cfg)
+      })
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return
+      if (!changes.mdvDebugBridge && !changes.mdvDebugToken &&
+          !changes.mdvDebugUrl) return
+      chrome.storage.local.get(
+        ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugUrl'],
+        (cfg) => {
+          if (!chrome.runtime.lastError) configure(cfg)
+        })
     })
   }
   catch (err) {
-    // storage unavailable; keep disabled
+    // Storage unavailable: stay disabled.
+    enabled = false
+    token = ''
   }
 
   return {log: add, handleMessage, getLogs: () => logs.slice(), snapshot}
