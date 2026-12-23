@@ -99,14 +99,14 @@ var SANITIZE_CONFIG = {
     'col', 'colgroup', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em',
     'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'header', 'hr', 'i', 'img', 'input', 'ins', 'kbd', 'li', 'main', 'mark',
-    'nav', 'ol', 'p', 'pre', 'q', 's', 'samp', 'section', 'small', 'span',
+    'nav', 'ol', 'p', 'picture', 'pre', 'q', 's', 'samp', 'section', 'small', 'source', 'span',
     'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th',
     'thead', 'time', 'tr', 'u', 'ul', 'var', 'wbr',
   ],
   ALLOWED_ATTR: [
     'alt', 'aria-hidden', 'checked', 'cite', 'class', 'colspan', 'datetime',
     'disabled', 'href', 'id', 'name', 'open', 'role', 'rowspan', 'scope', 'src',
-    'start', 'title', 'type',
+    'srcset', 'start', 'title', 'type',
   ],
   ALLOW_ARIA_ATTR: false,
   ALLOW_DATA_ATTR: false,
@@ -115,13 +115,18 @@ var SANITIZE_CONFIG = {
     'math', 'meta', 'noscript', 'object', 'option', 'script', 'select', 'style',
     'svg', 'template', 'textarea',
   ],
-  FORBID_ATTR: ['action', 'background', 'formaction', 'poster', 'srcset', 'srcdoc', 'style'],
+  FORBID_ATTR: ['action', 'background', 'formaction', 'poster', 'srcdoc', 'style'],
   FORBID_CONTENTS: [
     'embed', 'iframe', 'math', 'noscript', 'object', 'script', 'style', 'svg',
     'template',
   ],
   KEEP_CONTENT: true,
   ALLOW_UNKNOWN_PROTOCOLS: false,
+  // DOMPurify's default URI allowlist plus file: — this is a local
+  // file viewer, and preview rewriting produces absolute file: URLs
+  // that must survive sanitizing (issue #33). javascript:, data: and
+  // every other scheme stay blocked.
+  ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|file|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 }
 
 var RESERVED_VIEWER_IDS = [
@@ -483,34 +488,27 @@ var colorizeColors = (root) => {
   }
 }
 
-var PATH_RE = /(?<![\w./-])\/(?:home|mnt|media|etc|usr|var|opt|srv|boot|tmp|run|dev|proc|sys|root)(?:\/[A-Za-z0-9._@%+\-~]+)*\/?/g
-
 var linkifyTextNode = (node) => {
   var text = node.nodeValue
-  if (!text || text.indexOf('/') === -1) return
+  if (!text || (text.indexOf('/') === -1 && text.indexOf('~') === -1)) return
   var parent = node.parentElement
   if (!parent) return
-  if (parent.closest('a, pre, script, style, textarea, .mdv-path-link')) return
-  PATH_RE.lastIndex = 0
-  var match
+  if (parent.closest('a, code, kbd, samp, pre, script, style, textarea, button, .mdv-path-link, .mdv-meta-raw')) return
+  var found = mdvFindSystemPaths(text, mdvHomeDirFromUrl(location.href))
+  if (!found.length) return
+  var frag = document.createDocumentFragment()
   var last = 0
-  var frag = null
-  while ((match = PATH_RE.exec(text))) {
-    var path = match[0].replace(/(?:\.{2,}|[.,;:!?])+$/, '')
-    if (!path) continue
-    var end = match.index + path.length
-    if (!frag) frag = document.createDocumentFragment()
-    if (match.index > last) frag.appendChild(document.createTextNode(text.slice(last, match.index)))
+  found.forEach((item) => {
+    if (item.start > last) frag.appendChild(document.createTextNode(text.slice(last, item.start)))
     var a = document.createElement('a')
     a.className = 'mdv-path-link'
-    a.href = 'file://' + path
-    a.setAttribute('data-path', path)
+    a.href = item.href
+    a.setAttribute('data-path', item.resolved)
     a.setAttribute('title', 'Im Dateimanager öffnen')
-    a.textContent = path
+    a.textContent = item.path
     frag.appendChild(a)
-    last = end
-  }
-  if (!frag) return
+    last = item.end
+  })
   if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)))
   node.parentNode.replaceChild(frag, node)
 }
@@ -527,12 +525,21 @@ var linkifySystemPaths = (root) => {
 var CALLOUT_ICONS = {
   abstract: '◆', summary: '◆', info: 'ℹ', note: '✎', warning: '⚠',
   todo: '☐', tip: '✦', example: '▤', danger: '⚡', bug: '⚑',
-  success: '✓', question: '?', quote: '❝',
+  success: '✓', question: '?', quote: '❝', important: '★', caution: '⛔',
 }
 var CALLOUT_LABELS = {
   abstract: 'Abstract', summary: 'Zusammenfassung', info: 'Info', note: 'Notiz',
   warning: 'Warnung', todo: 'Offen', tip: 'Tipp', example: 'Beispiel',
   danger: 'Achtung', bug: 'Bug', success: 'Erfolg', question: 'Frage', quote: 'Zitat',
+  important: 'Wichtig', caution: 'Vorsicht',
+}
+// GitHub alerts and Obsidian aliases map to a canonical callout type
+// for icon, label and color (issue #41).
+var CALLOUT_ALIASES = {
+  tldr: 'abstract', hint: 'tip', important: 'important', caution: 'caution',
+  check: 'success', done: 'success', failure: 'danger', fail: 'danger',
+  missing: 'danger', error: 'danger', cite: 'quote', faq: 'question',
+  help: 'question', attention: 'warning',
 }
 
 var renderCallouts = (root) => {
@@ -544,9 +551,11 @@ var renderCallouts = (root) => {
     var html = first.innerHTML
     var match = /^\[!([A-Za-z0-9_-]+)\]([+-]?)\s*(.*?)(?:<br\s*\/?>|$)/is.exec(html)
     if (!match) return
-    var type = match[1].toLowerCase()
+    var rawType = match[1].toLowerCase()
+    var type = CALLOUT_ALIASES[rawType] || rawType
     var marker = match[2]
-    var title = match[3].replace(/<[^>]+>/g, '').trim() || CALLOUT_LABELS[type] || type
+    var titleHtml = match[3].trim()
+    var title = titleHtml.replace(/<[^>]+>/g, '').trim() || CALLOUT_LABELS[type] || type
     var rest = html.slice(match[0].length)
     if (rest) first.innerHTML = rest
     else first.remove()
@@ -562,7 +571,8 @@ var renderCallouts = (root) => {
     icon.textContent = CALLOUT_ICONS[type] || '◆'
     var label = document.createElement('span')
     label.className = 'mdv-callout-label'
-    label.textContent = title
+    if (titleHtml && title !== (CALLOUT_LABELS[type] || type)) label.innerHTML = titleHtml
+    else label.textContent = title
     head.appendChild(icon)
     head.appendChild(label)
     var content = document.createElement('div')
@@ -671,8 +681,23 @@ var sortTableByHeader = (th) => {
   rows.forEach((row) => tbody.appendChild(row))
 }
 
+var markLocalFileLinks = (root) => {
+  Array.from(root.querySelectorAll('a[href]')).forEach((a) => {
+    if (a.classList.contains('mdv-path-link') || a.hasAttribute('title')) return
+    try {
+      var parsed = new URL(a.getAttribute('href') || '', location.href)
+      if (parsed.protocol === 'file:' &&
+          parsed.href.split('#')[0] !== location.href.split('#')[0]) {
+        a.setAttribute('title', 'Öffnen · Alt+Klick: Vorschau')
+      }
+    }
+    catch (err) {}
+  })
+}
+
 var enhanceRendered = (root) => {
   renderCallouts(root)
+  markLocalFileLinks(root)
   Array.from(root.querySelectorAll('table')).forEach((table) => table.classList.add('mdv-table'))
   colorizeColors(root)
   linkifySystemPaths(root)
@@ -1244,6 +1269,7 @@ var previewShowTimer = null
 var previewHideTimer = null
 var previewCopyTimer = null
 var previewBound = false
+var previewSuppressAnchor = null
 var previewPrismPending = {}
 var previewPrismUnavailable = {}
 
@@ -1600,6 +1626,41 @@ var previewFromBody = (url, body) => {
   }
 }
 
+// Preview HTML must not leak into the host document (issue #33):
+// relative URLs resolve against the preview file, element IDs are
+// prefixed so anchors cannot jump into the preview, and in-preview
+// fragment links point at the prefixed IDs.
+var rewritePreviewHtml = (html, baseUrl) => {
+  var template = document.createElement('template')
+  template.innerHTML = html
+  var root = template.content
+  root.querySelectorAll('[id]').forEach((el) => {
+    el.id = 'mdv-preview-' + el.id
+  })
+  root.querySelectorAll('a[href], img[src], source[src], video[src], audio[src]').forEach((el) => {
+    var attr = el.hasAttribute('href') ? 'href' : 'src'
+    var value = el.getAttribute(attr) || ''
+    if (!value) return
+    if (value.charAt(0) === '#') {
+      el.setAttribute(attr, '#mdv-preview-' + value.slice(1))
+      return
+    }
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value)) return
+    try { el.setAttribute(attr, new URL(value, baseUrl).href) }
+    catch (err) {}
+  })
+  root.querySelectorAll('[srcset]').forEach((el) => {
+    var rewritten = (el.getAttribute('srcset') || '').split(',').map((part) => {
+      var bits = part.trim().split(/\s+/)
+      if (!bits[0] || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(bits[0])) return part.trim()
+      try { bits[0] = new URL(bits[0], baseUrl).href } catch (err) {}
+      return bits.join(' ')
+    }).join(', ')
+    el.setAttribute('srcset', rewritten)
+  })
+  return template.innerHTML
+}
+
 var applyPreview = (anchor, url, body, token) => {
   var u
   try { u = new URL(url) }
@@ -1607,14 +1668,14 @@ var applyPreview = (anchor, url, body, token) => {
   var name = previewUrlTitle(url)
   var format = mdvFormatForUrl(url)
   if (u.protocol === 'file:' && format && format.kind === 'markdown') {
-    var stripped = body.replace(/^(?:-|\+){3}[\s\S]+?(?:-|\+){3}/, '')
+    var stripped = parseFrontmatter(body).body
     sendRuntimeMessage({message: 'markdown', markdown: stripped}, (res, err) => {
       if (previewState.token !== token) return
       if (err || !res || typeof res.html !== 'string') {
         renderPreview(anchor, previewCodeData(name, body, 'markdown'))
         return
       }
-      renderPreview(anchor, {title: name, kind: 'markdown', payload: res.html})
+      renderPreview(anchor, {title: name, kind: 'markdown', payload: rewritePreviewHtml(res.html, url)})
     })
     return
   }
@@ -1681,6 +1742,14 @@ var openPreview = (a, opts) => {
     scheduleHidePreview()
     return
   }
+  try {
+    var target = new URL(url)
+    if (target.protocol === 'file:' && target.pathname.endsWith('/')) {
+      scheduleHidePreview()
+      return
+    }
+  }
+  catch (err) {}
   cancelPreviewHide()
   previewState.pinned = pin
   previewState.expanded = pin
@@ -1730,6 +1799,7 @@ var bindPreviewEvents = () => {
     if (previewState.pinned) return
     var a = el.closest('#_html a[href]')
     if (!a) return
+    if (a === previewSuppressAnchor) return
     cancelPreviewHide()
     if (previewState.visible && previewState.anchor === a) return
     clearTimeout(previewShowTimer)
@@ -1738,7 +1808,9 @@ var bindPreviewEvents = () => {
   document.addEventListener('mouseout', (e) => {
     var el = e.target
     if (!el || !el.closest) return
-    if (el.closest('#_html a[href]') || el.closest('#_link-preview')) scheduleHidePreview()
+    var out = el.closest('#_html a[href]')
+    if (out && out === previewSuppressAnchor) previewSuppressAnchor = null
+    if (out || el.closest('#_link-preview')) scheduleHidePreview()
   })
   document.addEventListener('click', (e) => {
     var el = e.target
@@ -1753,45 +1825,42 @@ var bindPreviewEvents = () => {
           var sbw = scrollArea.offsetWidth - scrollArea.clientWidth
           if (sbw > 0 && e.clientX >= br.right - sbw) return
         }
+        // The expanded overlay covers the link, so the closing
+        // Alt+click lands here, not on the anchor. Suppress hover
+        // for that anchor until the pointer leaves it, otherwise
+        // mouseover reopens the preview right away.
+        previewSuppressAnchor = previewState.anchor
         hidePreviewNow()
       }
       return
     }
     var a = el.closest('#_html a[href]')
-    var url = null
-    if (a && !e.defaultPrevented && e.button === 0 &&
-        !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    if (a && !e.defaultPrevented &&
+        mdvPreviewClickAction(e) === 'pin-preview') {
       var href = a.getAttribute('href') || ''
-      if (href && href.charAt(0) !== '#' && !/^(javascript|mailto|tel):/i.test(href)) {
-        try {
-          var parsed = new URL(href, location.href)
-          if (parsed.protocol === 'file:' &&
-              parsed.href.split('#')[0] !== location.href.split('#')[0]) {
-            url = parsed.href
-          }
-        }
-        catch (err) {}
+      var isLocalFile = false
+      try {
+        var parsed = new URL(href, location.href)
+        isLocalFile = parsed.protocol === 'file:' &&
+          parsed.href.split('#')[0] !== location.href.split('#')[0] &&
+          !parsed.pathname.endsWith('/')
       }
-    }
-    if (url) {
-      e.preventDefault()
-      if (previewState.visible && previewState.anchor === a) {
-        if (previewState.pinned) {
+      catch (err) {}
+      if (isLocalFile) {
+        e.preventDefault()
+        if (previewState.visible && previewState.anchor === a && previewState.pinned) {
           hidePreviewNow()
+          // Pointer is still on the link; do not let hover reopen it
+          // until the pointer leaves and comes back.
+          previewSuppressAnchor = a
           return
         }
-        previewState.pinned = true
-        previewState.expanded = true
-        previewState.style = 'display:flex;left:0;top:0;visibility:hidden'
-        cancelPreviewHide()
-        clearTimeout(previewShowTimer)
-        previewShowTimer = null
-        m.redraw()
+        openPreview(a, {pin: true})
         return
       }
-      openPreview(a, {pin: true})
-      return
     }
+    // Normal click / Enter navigates to the target (issue #26);
+    // just close any transient preview on the way out.
     if (previewState.visible) hidePreviewNow()
   })
   window.addEventListener('scroll', hidePreviewNow, {passive: true})

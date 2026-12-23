@@ -98,6 +98,7 @@ md.inject = ({storage: {state}}) => async (id, url) => {
         '/content/prism.js',
         '/content/formats.js',
         '/content/scroll.js',
+        '/content/links.js',
         '/content/index.js',
         '/content/autoreload.js',
       ].filter(Boolean).flat(),

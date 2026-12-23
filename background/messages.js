@@ -36,7 +36,7 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
         ? MDV_PRISM_FILES[req.language]
         : null
       if (!prismFile) {
-        sendResponse()
+        sendResponse({ok: false, error: 'unknown language'})
         return true
       }
       chrome.scripting.executeScript({
