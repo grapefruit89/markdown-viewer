@@ -832,6 +832,21 @@ body._theme-md-reader #_html p.mdv-meta-summary {
 .mdv-callout-success { --mdv-callout-accent: #16a34a; }
 .mdv-callout-example { --mdv-callout-accent: #7c3aed; }
 .mdv-callout-question { --mdv-callout-accent: #ca8a04; }
+.mdv-callout-important { --mdv-callout-accent: #9333ea; }
+.mdv-callout-caution { --mdv-callout-accent: #dc2626; }
+.mdv-callout-quote { --mdv-callout-accent: #64748b; }
+
+/* GitHub-style task lists: checkbox replaces the bullet (issue #41) */
+body._theme-md-reader #_html .contains-task-list { padding-left: 4px; }
+body._theme-md-reader #_html .task-list-item {
+  list-style: none;
+  margin-left: -18px;
+}
+body._theme-md-reader #_html .task-list-item-checkbox {
+  margin: 0 7px 0 0;
+  vertical-align: -1px;
+  accent-color: var(--mdv-accent);
+}
 
 .mdv-callout-title {
   display: flex;

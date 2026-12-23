@@ -527,12 +527,21 @@ var linkifySystemPaths = (root) => {
 var CALLOUT_ICONS = {
   abstract: '◆', summary: '◆', info: 'ℹ', note: '✎', warning: '⚠',
   todo: '☐', tip: '✦', example: '▤', danger: '⚡', bug: '⚑',
-  success: '✓', question: '?', quote: '❝',
+  success: '✓', question: '?', quote: '❝', important: '★', caution: '⛔',
 }
 var CALLOUT_LABELS = {
   abstract: 'Abstract', summary: 'Zusammenfassung', info: 'Info', note: 'Notiz',
   warning: 'Warnung', todo: 'Offen', tip: 'Tipp', example: 'Beispiel',
   danger: 'Achtung', bug: 'Bug', success: 'Erfolg', question: 'Frage', quote: 'Zitat',
+  important: 'Wichtig', caution: 'Vorsicht',
+}
+// GitHub alerts and Obsidian aliases map to a canonical callout type
+// for icon, label and color (issue #41).
+var CALLOUT_ALIASES = {
+  tldr: 'abstract', hint: 'tip', important: 'important', caution: 'caution',
+  check: 'success', done: 'success', failure: 'danger', fail: 'danger',
+  missing: 'danger', error: 'danger', cite: 'quote', faq: 'question',
+  help: 'question', attention: 'warning',
 }
 
 var renderCallouts = (root) => {
@@ -544,9 +553,11 @@ var renderCallouts = (root) => {
     var html = first.innerHTML
     var match = /^\[!([A-Za-z0-9_-]+)\]([+-]?)\s*(.*?)(?:<br\s*\/?>|$)/is.exec(html)
     if (!match) return
-    var type = match[1].toLowerCase()
+    var rawType = match[1].toLowerCase()
+    var type = CALLOUT_ALIASES[rawType] || rawType
     var marker = match[2]
-    var title = match[3].replace(/<[^>]+>/g, '').trim() || CALLOUT_LABELS[type] || type
+    var titleHtml = match[3].trim()
+    var title = titleHtml.replace(/<[^>]+>/g, '').trim() || CALLOUT_LABELS[type] || type
     var rest = html.slice(match[0].length)
     if (rest) first.innerHTML = rest
     else first.remove()
@@ -562,7 +573,8 @@ var renderCallouts = (root) => {
     icon.textContent = CALLOUT_ICONS[type] || '◆'
     var label = document.createElement('span')
     label.className = 'mdv-callout-label'
-    label.textContent = title
+    if (titleHtml && title !== (CALLOUT_LABELS[type] || type)) label.innerHTML = titleHtml
+    else label.textContent = title
     head.appendChild(icon)
     head.appendChild(label)
     var content = document.createElement('div')

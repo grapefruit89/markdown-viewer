@@ -1,7 +1,7 @@
 
-md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webrequest, icon, folder}) => {
+md.messages = ({storage: {defaults, state, set}, compilers, xhr, webrequest, icon, folder}) => {
 
-  var handle = (req, sender, sendResponse) => {
+  return (req, sender, sendResponse) => {
 
     // content
     if (req.message === 'markdown') {
@@ -36,7 +36,7 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
         ? MDV_PRISM_FILES[req.language]
         : null
       if (!prismFile) {
-        sendResponse()
+        sendResponse({ok: false, error: 'unknown language'})
         return true
       }
       chrome.scripting.executeScript({
@@ -113,19 +113,6 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
     return true
   }
 
-  // Queue every message behind the initial storage load so popup and
-  // options never read or write a half-initialized state.
-  var queue = Promise.resolve()
-  var dispatch = (req, sender, sendResponse) => {
-    queue = queue.then(() => ready).then(() => {
-      try { handle(req, sender, sendResponse) }
-      catch (err) {
-        try { sendResponse({ok: false, error: String(err && err.message ? err.message : err)}) } catch (e) {}
-      }
-    })
-    return true
-  }
-
   function notifyContent (req, res) {
     chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
       if (!tabs || !tabs[0]) return
@@ -135,6 +122,4 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
       })
     })
   }
-
-  return dispatch
 }

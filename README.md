@@ -57,7 +57,9 @@ großen Umbau neu ausgerichtet:
 
 - Lokale (`file://`) und freigegebene Remote-Markdown-Dateien rendern
 - CommonMark mit GitHub-Flavored Markdown (Tabellen, Strikethrough,
-  Task-Listen), Linkify, Sub-/Superscript
+  Task-Listen), Linkify, Sub-/Superscript, Fußnoten, Definitionslisten,
+  `==mark==`, `++ins++`, Abkürzungen (Fixture:
+  `examples/rendering-fixture.md`)
 - Rohes HTML im Dokument wird mit DOMPurify sanitisiert
 - Syntax-Highlighting für Codeblöcke (Prism) für die gebündelten
   Sprachen: Bash, JavaScript, JSON, Markdown, Nix, Python, TOML, YAML
@@ -111,11 +113,11 @@ Damit diese README nichts verspricht, was der Code nicht hält:
 
 - **Mermaid, MathJax und Emoji-Shortcodes** sind nicht verdrahtet;
   Diagramm-Fences und Formeln bleiben Code bzw. Literaltext.
-- **Fußnoten, Definitionslisten, `==mark==`, `++ins++` und
-  Abkürzungen** rendern noch nicht, obwohl die markdown-it-Plugins
-  im Bundle liegen.
+- **Attribut-Syntax** (`{#id .class}`) ist bewusst deaktiviert, damit
+  Dokumente keine Viewer-IDs/-Klassen spoofen können.
 - **Syntax-Highlighting** gibt es nur für die oben genannten
-  gebündelten Sprachen.
+  gebündelten Sprachen; andere Fence-Sprachen (z. B. Go, Rust,
+  TypeScript) degradieren zu Plaintext.
 - Es gibt **keine Store-Installation** dieses Forks; die im Upstream
   verlinkten Chrome-/Firefox-/Edge-Listungen sind nicht dieser Fork.
 - Der alte Build (`build/package.sh`) darf **nicht** benutzt werden:
