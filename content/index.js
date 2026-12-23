@@ -197,7 +197,7 @@ var sanitizeHtml = (html) => {
   // markdown-it emits table alignment as style="text-align:…"; style is
   // forbidden, so convert it to the align attribute first (#27).
   // Reserved viewer IDs cannot be spoofed by documents (#37)
-  source = source.replace(/\bid="(_html|_toc|_toc-toolbar|_raw-toggle|_meta)"/g,
+  source = source.replace(/\bid="(_html|_toc|_toc-toolbar|_raw-toggle|_meta|_link-preview|_toolbar|_progress)"/g,
     'id="mdv-doc-$1"')
   source = source.replace(/<(th|td)([^>]*) style="text-align:(left|center|right)"/g,
     '<$1$2 align="$3"')
