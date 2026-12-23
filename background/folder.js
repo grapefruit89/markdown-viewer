@@ -22,7 +22,7 @@ md.folder = () => {
         try {
           chrome.tabs.create({url: fallbackUrl}, () => {
             var tabErr = chrome.runtime.lastError ? chrome.runtime.lastError.message : null
-            finish(tabErr || reason, res)
+            finish(tabErr || null, {ok: !tabErr, fallback: true, reason})
           })
         }
         catch (err) {

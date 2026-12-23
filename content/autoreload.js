@@ -35,8 +35,8 @@
             return
           }
           if (!res || res.err) {
-            console.error(res && res.err)
-            stop()
+            // Transient errors keep polling (#13)
+            console.warn(res && res.err)
           }
           else {
             response(res.body)
@@ -53,14 +53,12 @@
       }
     }
     else {
-      var url = location.href + (location.href.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
-      fetch(url, {cache: 'no-store'})
-        .then((res) => res.text())
+      var base = location.href.split('#')[0]
+      var url = base + (base.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
+      fetch(url, {cache: 'no-store', credentials: 'same-origin'})
+        .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text() })
         .then((body) => response(body))
-        .catch((err) => {
-          console.error(err)
-          stop()
-        })
+        .catch((err) => console.warn(err))
     }
   }
 
