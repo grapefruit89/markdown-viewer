@@ -1,8 +1,8 @@
 npm-debug.log
 coverage/
 node_modules/
-package-lock.json
 
 /*.zip
 /background/index-compilers.js
 __pycache__/
+dist/

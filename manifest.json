@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name"            : "Markdown Viewer",
   "version"         : "5.3",
-  "minimum_chrome_version": "150",
-  "description"     : "Dark Mode • Themes • Autoreload • Mermaid Diagrams • MathJax • ToC • Syntax Highlighting",
+  "minimum_chrome_version": "158",
+  "description"     : "Chrome-only Markdown-Reader: Dark Mode, ToC, sortierbare Tabellen, Link-Vorschau, Syntax-Highlighting",
 
-  "homepage_url": "https://chromewebstore.google.com/detail/markdown-viewer/ckkdlimhmcjmikdlpkmbgfkaikojcbjk",
+  "homepage_url": "https://github.com/grapefruit89/markdown-viewer",
 
   "icons": {
     "16" : "/icons/default/16x16.png",
@@ -47,6 +47,37 @@
         "/vendor/prism.min.css",
         "/vendor/prism-okaidia.min.css"
       ]
+    }
+  ],
+
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*.markdown",
+        "file:///*.mdown",
+        "file:///*.mkdn",
+        "file:///*.md",
+        "file:///*.mkd",
+        "file:///*.mdwn",
+        "file:///*.mdtxt",
+        "file:///*.mdtext",
+        "file:///*.text",
+        "file:///*.json",
+        "file:///*.nix",
+        "file:///*.yaml",
+        "file:///*.yml",
+        "file:///*.sh",
+        "file:///*.bash",
+        "file:///*.js",
+        "file:///*.mjs",
+        "file:///*.py",
+        "file:///*.toml"
+      ],
+      "js": [
+        "/content/formats.js",
+        "/content/early-hide.js"
+      ],
+      "run_at": "document_start"
     }
   ],
 
