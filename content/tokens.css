@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------*/
-/*mdv design tokens (OKLCH, palette matched to MD Reader 2.12.8, Chromium 160 baseline)*/
+/*mdv design tokens (OKLCH, palette matched to MD Reader 2.12.8, Chromium 158 baseline)*/
 
 :root {
   /* primitives: light -> exact sRGB round-trip from MD Reader 2.12.8 */
