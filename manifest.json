@@ -50,6 +50,37 @@
     }
   ],
 
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*.markdown",
+        "file:///*.mdown",
+        "file:///*.mkdn",
+        "file:///*.md",
+        "file:///*.mkd",
+        "file:///*.mdwn",
+        "file:///*.mdtxt",
+        "file:///*.mdtext",
+        "file:///*.text",
+        "file:///*.json",
+        "file:///*.nix",
+        "file:///*.yaml",
+        "file:///*.yml",
+        "file:///*.sh",
+        "file:///*.bash",
+        "file:///*.js",
+        "file:///*.mjs",
+        "file:///*.py",
+        "file:///*.toml"
+      ],
+      "js": [
+        "/content/formats.js",
+        "/content/early-hide.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+
   "permissions": [
     "storage",
     "scripting",

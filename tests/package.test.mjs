@@ -15,6 +15,13 @@ test('#7 exactly one manifest, Chrome 158 baseline', () => {
   assert.equal(existsSync(join(root, 'firefox.md')), false)
   assert.match(manifest.homepage_url, /github\.com\/grapefruit89\/markdown-viewer/)
   assert.doesNotMatch(manifest.description, /Mermaid|MathJax/)
+  // Early-hide from PR #43 must survive the Chrome-only manifest cleanup.
+  assert.ok(Array.isArray(manifest.content_scripts))
+  const earlyHide = manifest.content_scripts.find((entry) =>
+    Array.isArray(entry.js) && entry.js.includes('/content/early-hide.js'))
+  assert.ok(earlyHide)
+  assert.equal(earlyHide.run_at, 'document_start')
+  assert.ok(earlyHide.js.includes('/content/formats.js'))
 })
 
 test('#17 package.sh is deterministic and non-destructive', () => {
