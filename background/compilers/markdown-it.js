@@ -61,6 +61,15 @@ md.compilers['markdown-it'] = (() => {
         .use(mdit.sub)
         .use(mdit.sup)
         .use(mdit.tasklists)
+        .use(mdit.footnote)
+        .use(mdit.deflist)
+        .use(mdit.mark)
+        .use(mdit.ins)
+        .use(mdit.abbr)
+        .use(mdit.cjk)
+        // mdit.attrs stays OFF on purpose (issue #10): attribute syntax
+        // could spoof viewer IDs/classes; DOMPurify would strip the
+        // dangerous parts, but the feature is not worth the surface.
         .render(splitTableParagraphs(markdown))
   })
 
