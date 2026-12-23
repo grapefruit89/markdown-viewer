@@ -101,7 +101,7 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
 
     // settings view
     else if (req.message === 'options.settings') {
-      sendResponse(state.settings)
+      sendResponse(Object.assign({}, state.settings, {colorMode: state.colorMode || 'auto'}))
     }
     // settings options
     else if (req.message === 'options.icon') {
