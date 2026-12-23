@@ -2019,7 +2019,9 @@ function mount () {
           title: label,
           'aria-label': label,
           onclick: () => {
-            sendRuntimeMessage({message: 'popup.raw', raw: !state.raw})
+            state.raw = !state.raw
+            m.redraw()
+            sendRuntimeMessage({message: 'popup.raw', raw: state.raw})
           }
         }, '</>'))
 
