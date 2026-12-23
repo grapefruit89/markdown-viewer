@@ -10,6 +10,7 @@ var Origins = () => {
     file: true,
     // chrome
     permissions: {},
+    error: '',
   }
 
   var state = Object.assign({}, defaults)
@@ -40,11 +41,25 @@ var Origins = () => {
     },
 
     add: (all) => () => {
-      if (!all && !state.host && !['https', 'http', '*'].includes(state.scheme)) {
-        return
+      var origin = '*://*'
+      if (!all) {
+        var parsed
+        try { parsed = new URL(state.host.trim()) } catch (err) {}
+        if (!parsed || !['https:', 'http:'].includes(parsed.protocol) || !parsed.hostname) {
+          state.error = 'Bitte eine gültige http(s)-URL einfügen, z. B. https://example.com/seite.md'
+          m.redraw()
+          return
+        }
+        origin = parsed.origin
       }
-      var origin = all ? '*://*' : `${state.scheme}://${state.domain}`
+      state.error = ''
       chrome.permissions.request({origins: [`${origin}/*`]}, (granted) => {
+        if (chrome.runtime.lastError || !granted) {
+          state.error = 'Zugriff wurde nicht erteilt' +
+            (chrome.runtime.lastError ? ': ' + chrome.runtime.lastError.message : '.')
+          m.redraw()
+          return
+        }
         if (granted) {
           chrome.runtime.sendMessage({message: 'origin.add', origin})
           state.origins[origin] = {
@@ -60,6 +75,7 @@ var Origins = () => {
     },
 
     remove: (origin) => () => {
+      clearTimeout(state.timeout)
       chrome.permissions.remove({origins: [`${origin}/*`]}, (removed) => {
         if (removed) {
           chrome.runtime.sendMessage({message: 'origin.remove', origin})
@@ -101,8 +117,18 @@ var Origins = () => {
 
     match: (origin) => (e) => {
       state.origins[origin].match = e.target.value
+      try {
+        new RegExp(e.target.value)
+        state.error = ''
+      }
+      catch (err) {
+        state.error = 'Ungültige RegExp: ' + err.message
+        m.redraw()
+        return
+      }
       clearTimeout(state.timeout)
       state.timeout = setTimeout(() => {
+        if (!state.origins[origin]) return
         var {header, path, match} = state.origins[origin]
         chrome.runtime.sendMessage({
           message: 'origin.update',
@@ -201,6 +227,8 @@ var Origins = () => {
         )
       ),
 
+      state.error ? m('.bs-callout', {role: 'alert'}, state.error) : null,
+
       // allowed origins
       ...Object.keys(state.origins)
         .filter((origin) => origin !== 'file://')
@@ -237,7 +265,7 @@ var Origins = () => {
         m('.col-sm-12',
           m('.overflow',
             m('label.mdc-switch m-switch', {
-              onupdate: onupdate.header,
+              onupdate: onupdate.header(origin),
               title: 'Toggle Header Detection'
               },
               m('input.mdc-switch__native-control', {
@@ -263,7 +291,7 @@ var Origins = () => {
         m('.col-sm-12',
           m('.overflow',
             m('label.mdc-switch m-switch', {
-              onupdate: onupdate.path,
+              onupdate: onupdate.path(origin),
               title: 'Toggle Path Detection'
               },
               m('input.mdc-switch__native-control', {
@@ -281,7 +309,7 @@ var Origins = () => {
               },
               m('input.mdc-text-field__input', {
                 type: 'text',
-                onkeyup: events.match(origin),
+                oninput: events.match(origin),
                 value: state.origins[origin].match,
               }),
               m('.mdc-line-ripple')
