@@ -37,5 +37,5 @@ importScripts('/background/debug.js')
     return messages(req, sender, sendResponse)
   })
 
-  icon()
+  storage.ready.then(() => icon())
 })()

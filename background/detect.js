@@ -1,7 +1,5 @@
 
-md.detect = ({storage: {state}, inject}) => {
-
-  var onwakeup = true
+md.detect = ({storage: {state, ready}, inject}) => {
 
   var headers = {
     markdown: ['text/markdown', 'text/x-markdown', 'text/plain'],
@@ -39,13 +37,18 @@ md.detect = ({storage: {state}, inject}) => {
     return (headers.source[format.language] || []).indexOf(mime) !== -1
   }
 
-  var tab = (id, info, tab) => {
+  var tab = async (id, info, tab) => {
+    if (info.status !== 'loading') return
+
+    // Cold start: wait for the persisted state instead of dropping the
+    // event (or reloading the tab) because state is still empty.
+    await ready
 
     if (!state.enabled) {
       return
     }
 
-    if (info.status === 'loading') {
+    {
       // try
       chrome.scripting.executeScript({
         target: {tabId: id},
@@ -78,13 +81,7 @@ md.detect = ({storage: {state}, inject}) => {
         }
 
         if (detect(win.header, win.url)) {
-          if (onwakeup && chrome.webRequest) {
-            onwakeup = false
-            chrome.tabs.reload(id)
-          }
-          else {
-            inject(id, win.url)
-          }
+          inject(id, win.url)
         }
       })
     }
