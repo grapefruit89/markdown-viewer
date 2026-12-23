@@ -2233,7 +2233,7 @@ var toc = (() => {
   return {
     render: (html) => {
       var events = []
-      var re = /<h([1-6]) id="(.*?)"[^>]*>(.*?)<\/h[1-6]>|<table\b[\s\S]*?<\/table>/gi
+      var re = /<h([1-6])\b[^>]*\bid="([^"]*)"[^>]*>([\s\S]*?)<\/h[1-6]>|<table\b[\s\S]*?<\/table>/gi
       var match
       while ((match = re.exec(html))) {
         if (match[1]) {
