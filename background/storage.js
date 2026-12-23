@@ -24,8 +24,11 @@ md.storage = () => {
     Object.assign(state, JSON.parse(JSON.stringify(
       !Object.keys(res).length ? defaults : res)))
 
-    // mutate
-    md.storage.migrations(state)
+    // mutate once per version, not on every start (#5)
+    if (state.migrationVersion !== 2) {
+      md.storage.migrations(state)
+      state.migrationVersion = 2
+    }
 
     if (res.marked !== undefined || res.remark !== undefined ||
         res['markdown-it'] !== undefined || res.compiler !== undefined) {
