@@ -51,3 +51,18 @@ test('#36 no paths inside words or URLs', () => {
   assert.equal(mdvFindSystemPaths('a/home/u/x.md', '/home/u').length, 0)
   assert.equal(mdvFindSystemPaths('https://example.com/home/u', '/home/u').length, 0)
 })
+
+test('#33 sanitizer URI allowlist permits file:, blocks javascript:', () => {
+  const source = readFileSync(
+    new URL('../content/index.js', import.meta.url), 'utf8')
+  const match = /ALLOWED_URI_REGEXP: (\/.+\/i),/.exec(source)
+  assert.ok(match, 'ALLOWED_URI_REGEXP present')
+  const regexp = eval(match[1])
+  assert.match('file:///home/u/img/pixel.png', regexp)
+  assert.match('file:///home/u/sub/third.md', regexp)
+  assert.match('https://example.com/x', regexp)
+  assert.match('sub/third.md', regexp)
+  assert.doesNotMatch('javascript:alert(1)', regexp)
+  assert.doesNotMatch('data:text/html;base64,PHNjcmlwdD4=', regexp)
+  assert.doesNotMatch('vbscript:msgbox', regexp)
+})

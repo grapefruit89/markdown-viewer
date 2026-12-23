@@ -99,14 +99,14 @@ var SANITIZE_CONFIG = {
     'col', 'colgroup', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em',
     'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'header', 'hr', 'i', 'img', 'input', 'ins', 'kbd', 'li', 'main', 'mark',
-    'nav', 'ol', 'p', 'pre', 'q', 's', 'samp', 'section', 'small', 'span',
+    'nav', 'ol', 'p', 'picture', 'pre', 'q', 's', 'samp', 'section', 'small', 'source', 'span',
     'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th',
     'thead', 'time', 'tr', 'u', 'ul', 'var', 'wbr',
   ],
   ALLOWED_ATTR: [
     'alt', 'aria-hidden', 'checked', 'cite', 'class', 'colspan', 'datetime',
     'disabled', 'href', 'id', 'name', 'open', 'role', 'rowspan', 'scope', 'src',
-    'start', 'title', 'type',
+    'srcset', 'start', 'title', 'type',
   ],
   ALLOW_ARIA_ATTR: false,
   ALLOW_DATA_ATTR: false,
@@ -115,13 +115,18 @@ var SANITIZE_CONFIG = {
     'math', 'meta', 'noscript', 'object', 'option', 'script', 'select', 'style',
     'svg', 'template', 'textarea',
   ],
-  FORBID_ATTR: ['action', 'background', 'formaction', 'poster', 'srcset', 'srcdoc', 'style'],
+  FORBID_ATTR: ['action', 'background', 'formaction', 'poster', 'srcdoc', 'style'],
   FORBID_CONTENTS: [
     'embed', 'iframe', 'math', 'noscript', 'object', 'script', 'style', 'svg',
     'template',
   ],
   KEEP_CONTENT: true,
   ALLOW_UNKNOWN_PROTOCOLS: false,
+  // DOMPurify's default URI allowlist plus file: — this is a local
+  // file viewer, and preview rewriting produces absolute file: URLs
+  // that must survive sanitizing (issue #33). javascript:, data: and
+  // every other scheme stay blocked.
+  ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|file|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
 }
 
 var RESERVED_VIEWER_IDS = [
@@ -1252,6 +1257,7 @@ var previewShowTimer = null
 var previewHideTimer = null
 var previewCopyTimer = null
 var previewBound = false
+var previewSuppressAnchor = null
 var previewPrismPending = {}
 var previewPrismUnavailable = {}
 
@@ -1781,6 +1787,7 @@ var bindPreviewEvents = () => {
     if (previewState.pinned) return
     var a = el.closest('#_html a[href]')
     if (!a) return
+    if (a === previewSuppressAnchor) return
     cancelPreviewHide()
     if (previewState.visible && previewState.anchor === a) return
     clearTimeout(previewShowTimer)
@@ -1789,7 +1796,9 @@ var bindPreviewEvents = () => {
   document.addEventListener('mouseout', (e) => {
     var el = e.target
     if (!el || !el.closest) return
-    if (el.closest('#_html a[href]') || el.closest('#_link-preview')) scheduleHidePreview()
+    var out = el.closest('#_html a[href]')
+    if (out && out === previewSuppressAnchor) previewSuppressAnchor = null
+    if (out || el.closest('#_link-preview')) scheduleHidePreview()
   })
   document.addEventListener('click', (e) => {
     var el = e.target
@@ -1824,6 +1833,9 @@ var bindPreviewEvents = () => {
         e.preventDefault()
         if (previewState.visible && previewState.anchor === a && previewState.pinned) {
           hidePreviewNow()
+          // Pointer is still on the link; do not let hover reopen it
+          // until the pointer leaves and comes back.
+          previewSuppressAnchor = a
           return
         }
         openPreview(a, {pin: true})
