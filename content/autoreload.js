@@ -19,7 +19,12 @@
     }
   }
 
+  var inFlight = false
+  var failures = 0
   var get = () => {
+    if (inFlight) return
+    inFlight = true
+    var done = (ok) => { inFlight = false; failures = ok ? 0 : Math.min(failures + 1, 5) }
     if (!chrome.runtime || !chrome.runtime.id) {
       stop()
       return
@@ -35,11 +40,11 @@
             return
           }
           if (!res || res.err) {
-            console.error(res && res.err)
-            stop()
+            // Transient errors keep polling (#13)
+            done(false); console.warn(res && res.err)
           }
           else {
-            response(res.body)
+            done(true); response(res.body)
           }
         })
       }
@@ -53,17 +58,15 @@
       }
     }
     else {
-      var url = location.href + (location.href.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
-      fetch(url, {cache: 'no-store'})
-        .then((res) => res.text())
-        .then((body) => response(body))
-        .catch((err) => {
-          console.error(err)
-          stop()
-        })
+      var base = location.href.split('#')[0]
+      var url = base + (base.indexOf('?') === -1 ? '?' : '&') + 'preventCache=' + Date.now()
+      fetch(url, {cache: 'no-store', credentials: 'same-origin'})
+        .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.text() })
+        .then((body) => { done(true); response(body) })
+        .catch((err) => { done(false); console.warn(err) })
     }
   }
 
   get()
-  state.reload.interval = setInterval(get, state.reload.ms)
+  state.reload.interval = setInterval(() => { if (!failures || Math.random() < 1 / Math.pow(2, failures)) get() }, state.reload.ms)
 })()

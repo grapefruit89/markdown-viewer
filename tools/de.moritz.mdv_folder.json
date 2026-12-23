@@ -1,0 +1,7 @@
+{
+  "name": "de.moritz.mdv_folder",
+  "description": "markdown-viewer folder opener",
+  "path": "/ABSOLUTE/PATH/TO/tools/mdv-native-host.py",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://EXTENSION_ID/"]
+}

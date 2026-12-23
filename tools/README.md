@@ -98,3 +98,7 @@ rotiert werden (neues Token erzeugen, Server und Storage aktualisieren).
 Home-Verzeichnisses). Er muss als Native Host `de.moritz.mdv_folder`
 registriert werden; ohne Registrierung nutzt die Erweiterung den
 Tab-Fallback.
+
+
+## Folder-Host (#14)
+Linux/xdg-open only. Install: `tools/install-native-host.sh <extension-id> [config-dir]`. Autoreload: authentifizierte Intranet-Seiten nur mit same-origin Credentials.

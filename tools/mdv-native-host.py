@@ -30,7 +30,8 @@ def send_message(obj):
 
 def main():
     msg = read_message()
-    if not msg:
+    if not isinstance(msg, dict):
+        send_message({"ok": False, "error": "invalid message"})
         return
     cmd = msg.get("cmd")
     if cmd == "ping":
