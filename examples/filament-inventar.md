@@ -278,4 +278,3 @@ Konventionen, damit das Dokument ohne Raten parsebar ist:
 - [_index](https://github.com/grapefruit89/obsidian-vault/blob/main/3D-print/_index.md) – Index des 3D-Druck-Bereichs im Vault
 - [Kanonisches Original](https://github.com/grapefruit89/obsidian-vault/blob/main/3D-print/filament-inventar.md) – diese Kopie kann veralten
 - [Markdown Viewer](https://github.com/grapefruit89/markdown-viewer) – Repo, für das diese Beispielkopie liegt
-
