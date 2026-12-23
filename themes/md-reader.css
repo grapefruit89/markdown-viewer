@@ -293,3 +293,26 @@ body._theme-md-reader #_html strong {
   color: var(--mdv-text);
   font-weight: 700;
 }
+
+/* Print (#30): theme stylesheet loads last, so the light print
+   override must live here to win over the rules above. */
+@media print {
+  body._theme-md-reader,
+  body._theme-md-reader #_html,
+  body._theme-md-reader #_toc {
+    background: #fff !important;
+    background-color: #fff !important;
+    color: #000 !important;
+  }
+  body._theme-md-reader #_html * {
+    background-color: transparent !important;
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+  body._theme-md-reader #_html details { break-inside: auto; }
+  body._theme-md-reader #_html details > *:not(summary) { display: block !important; }
+  body._theme-md-reader #_html [class*="callout"] {
+    break-inside: avoid;
+    border: 1px solid #999 !important;
+  }
+}
