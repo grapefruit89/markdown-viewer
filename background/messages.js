@@ -2,6 +2,26 @@
 md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webrequest, icon, folder}) => {
 
   var handle = (req, sender, sendResponse) => {
+    // Sender validation (#4): content messages only from tabs,
+    // popup/options messages only from extension pages.
+    if (sender && sender.id && chrome.runtime && sender.id !== chrome.runtime.id) { sendResponse({ok:false,error:'sender not allowed'}); return true }
+    var fromTab = !!(sender && sender.tab && sender.tab.id !== undefined)
+    var fromExtension = !!(sender && sender.url &&
+      sender.url.indexOf('chrome-extension://') === 0)
+    var contentMessages = ['markdown', 'autoreload', 'file.exists', 'folder.open', 'prism',
+      'popup.colorMode', 'popup.raw']
+    var extensionMessages = ['popup', 'popup.enabled', 'popup.advanced', 'options.origins', 'origin.add',
+      'origin.remove', 'origin.update', 'options.settings', 'options.icon']
+    if (contentMessages.indexOf(req.message) !== -1 && !fromTab) {
+      sendResponse({ok: false, error: 'sender not allowed'}); return true
+    }
+    if (extensionMessages.indexOf(req.message) !== -1 && fromTab && !fromExtension) {
+      sendResponse({ok: false, error: 'sender not allowed'}); return true
+    }
+    if (contentMessages.indexOf(req.message) === -1 &&
+        extensionMessages.indexOf(req.message) === -1) {
+      sendResponse({ok: false, error: 'unknown message'}); return true
+    }
 
     // content
     if (req.message === 'markdown') {

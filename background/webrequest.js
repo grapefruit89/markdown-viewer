@@ -9,6 +9,7 @@ md.webrequest = ({storage: {state}}) => {
   }
 
   var onCompleted = ({ip, tabId}) => {
+    if (!state.enabled || !state.content.autoreload) return
     if (ip && ip !== '127.0.0.1' && ip !== '::1') {
       setTimeout(() => {
         chrome.tabs.sendMessage(tabId, {message: 'autoreload'}, () => {
@@ -36,8 +37,8 @@ md.webrequest = ({storage: {state}}) => {
     }
   }
 
-  // init
-  if (chrome.webRequest) {
+  // init: only listen when autoreload is actually on (#6)
+  if (chrome.webRequest && state.content.autoreload) {
     chrome.webRequest.onCompleted.addListener(onCompleted, filter)
   }
 

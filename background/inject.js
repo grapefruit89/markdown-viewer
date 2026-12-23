@@ -46,6 +46,8 @@ md.inject = ({storage: {state}}) => async (id, url) => {
             return false
           }
         }
+        if (window.__mdvInjected) return false
+        window.__mdvInjected = true
         args = _args
         var originalPre = null
         var restore = () => {
