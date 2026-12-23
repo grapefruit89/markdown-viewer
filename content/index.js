@@ -578,7 +578,10 @@ var markCopyableCodes = (root) => {
     if (code.closest('pre, .mdv-meta-raw, a')) return
     if (code.classList.contains('mdv-copyable')) return
     code.classList.add('mdv-copyable')
-    code.setAttribute('title', 'Klicken zum Kopieren')
+    code.setAttribute('title', 'Alt+Klick oder Enter: kopieren')
+    code.setAttribute('tabindex', '0')
+    code.setAttribute('role', 'button')
+    code.setAttribute('aria-label', 'Code kopieren: ' + (code.textContent || '').slice(0, 60))
   })
 }
 
@@ -1009,6 +1012,15 @@ document.addEventListener('copy', (e) => {
     e.preventDefault()
   }
 })
+document.addEventListener('keydown', (e) => {
+  var code = e.target && e.target.closest ? e.target.closest('#_html code.mdv-copyable') : null
+  if (!code || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  code.classList.add('mdv-copied')
+  code.setAttribute('aria-label', 'Code kopiert')
+  setTimeout(() => code.classList.remove('mdv-copied'), 900)
+  copyTextToClipboard(code.textContent || '')
+})
 document.addEventListener('click', (e) => {
   var pathLink = e.target && e.target.closest ? e.target.closest('a.mdv-path-link') : null
   if (pathLink) {
@@ -1018,7 +1030,8 @@ document.addEventListener('click', (e) => {
     return
   }
   var copyCode = e.target && e.target.closest ? e.target.closest('#_html code.mdv-copyable') : null
-  if (copyCode && !(e.target.closest && e.target.closest('a'))) {
+  var selection = window.getSelection ? String(window.getSelection()) : ''
+  if (copyCode && e.altKey && !selection && !(e.target.closest && e.target.closest('a'))) {
     e.preventDefault()
     e.stopImmediatePropagation()
     var copyText = copyCode.textContent || ''
