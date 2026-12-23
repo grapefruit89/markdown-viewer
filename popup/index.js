@@ -59,3 +59,79 @@ input.addEventListener('change', () => {
     enabled: input.checked
   })
 })
+
+// Agent access: one switch in the popup is the whole setup. Enabling
+// generates a fresh token, stores opt-in + token + expiry in
+// chrome.storage.local (the bridge reacts to the storage change),
+// and offers the exact command the agent runs to connect. Disabling
+// removes token and opt-in, which disconnects the bridge at once.
+var agentInput = document.querySelector('#agent-enabled')
+var agentDetail = document.querySelector('#agent-detail')
+var agentStatus = document.querySelector('#agent-status')
+var agentCopy = document.querySelector('#agent-copy')
+var agentToken = ''
+
+var newAgentToken = () => {
+  var bytes = new Uint8Array(32)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+var agentCommand = () =>
+  'MDV_DEBUG_TOKEN=' + agentToken + ' python3 tools/mdv-debug-server.py'
+
+var refreshAgentStatus = () => {
+  chrome.runtime.sendMessage({message: 'debug.status'}, (res) => {
+    if (chrome.runtime.lastError || !res) return
+    agentInput.checked = !!res.enabled
+    agentDetail.hidden = !res.enabled
+    if (!res.enabled) return
+    var minutes = res.expiresAt
+      ? Math.max(0, Math.round((res.expiresAt - Date.now()) / 60000))
+      : null
+    agentStatus.textContent = res.authenticated
+      ? 'Agent verbunden' + (minutes !== null ? ' · noch ' + minutes + ' Min.' : '')
+      : 'Warte auf Agenten …' + (minutes !== null ? ' · noch ' + minutes + ' Min.' : '')
+    agentStatus.classList.toggle('is-connected', !!res.authenticated)
+  })
+}
+
+chrome.storage.local.get(['mdvDebugBridge', 'mdvDebugToken'], (cfg) => {
+  if (chrome.runtime.lastError) return
+  agentToken = cfg.mdvDebugToken || ''
+  agentInput.checked = cfg.mdvDebugBridge === true && !!agentToken
+  agentDetail.hidden = !agentInput.checked
+  refreshAgentStatus()
+})
+setInterval(refreshAgentStatus, 2000)
+
+agentInput.addEventListener('change', () => {
+  if (agentInput.checked) {
+    agentToken = newAgentToken()
+    chrome.storage.local.set({
+      mdvDebugBridge: true,
+      mdvDebugToken: agentToken,
+      mdvDebugExpires: Date.now() + 60 * 60 * 1000,
+    }, refreshAgentStatus)
+  }
+  else {
+    agentToken = ''
+    chrome.storage.local.remove(
+      ['mdvDebugBridge', 'mdvDebugToken', 'mdvDebugExpires'],
+      refreshAgentStatus)
+  }
+})
+
+agentCopy.addEventListener('click', async () => {
+  if (!agentToken) return
+  try {
+    await navigator.clipboard.writeText(agentCommand())
+    agentCopy.textContent = 'Kopiert ✓'
+  }
+  catch (err) {
+    agentCopy.textContent = agentCommand()
+  }
+  setTimeout(() => {
+    agentCopy.textContent = 'Verbindungsbefehl kopieren'
+  }, 2000)
+})

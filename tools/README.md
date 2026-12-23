@@ -12,7 +12,27 @@ Extension und Server beweisen sich gegenseitig per HMAC-Challenge, dass
 sie es kennen. Die WebSocket-URL ist auf Loopback beschränkt
 (`ws://127.0.0.1:8765/mdv`).
 
-### Einrichtung
+### Einrichtung (normaler Weg: Agenten-Knopf)
+
+1. Markdown-Datei im Browser öffnen, auf das Erweiterungs-Icon
+   klicken und **Agentenzugriff** einschalten. Die Erweiterung erzeugt
+   ein frisches Token, zeigt den Verbindungsstatus und bietet den
+   fertigen Startbefehl zum Kopieren an. Der Zugriff endet automatisch
+   nach 60 Minuten; Ausschalten trennt sofort und löscht das Token.
+   Am Icon zeigt ein Punkt den Zustand: orange = wartet, grün = Agent
+   verbunden.
+2. Den kopierten Befehl an den Agenten geben bzw. selbst ausführen:
+
+   ```sh
+   MDV_DEBUG_TOKEN=<Token> python3 tools/mdv-debug-server.py
+   ```
+
+   Abhängigkeiten einmalig: `python3 -m pip install aiohttp websockets`.
+
+Danach kann der Agent über die HTTP-API unten arbeiten, z. B. `tabs`,
+`domProbe`, `clickLink`, `reloadTab`, `getLogs`.
+
+### Einrichtung (manuell, ohne Popup)
 
 1. Abhängigkeiten installieren:
 
