@@ -1813,6 +1813,11 @@ var bindPreviewEvents = () => {
           var sbw = scrollArea.offsetWidth - scrollArea.clientWidth
           if (sbw > 0 && e.clientX >= br.right - sbw) return
         }
+        // The expanded overlay covers the link, so the closing
+        // Alt+click lands here, not on the anchor. Suppress hover
+        // for that anchor until the pointer leaves it, otherwise
+        // mouseover reopens the preview right away.
+        previewSuppressAnchor = previewState.anchor
         hidePreviewNow()
       }
       return
