@@ -1570,10 +1570,18 @@ body._theme-md-reader #_markdown.mdv-reader-raw pre .token.punctuation {
   color: var(--mdv-syn-mono1);
 }
 
-/*raw markdown: never horizontal scroll, wrap long lines instead*/
+/*raw markdown: preserve table/code alignment, scroll horizontally*/
 body._theme-md-reader #_markdown.markdown-theme pre,
 body._theme-md-reader #_markdown.markdown-theme pre > code {
-  overflow-x: hidden;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .mdv-anchor-flash, .mdv-anchor-target { animation: none !important; transition: none !important; }
+}
+#_html .anchor:focus-visible { outline: 2px solid var(--mdv-accent); opacity: 1; }
+.mdv-sort-btn { margin-left: .35em; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .55; font: inherit; }
+.mdv-sort-btn:hover, .mdv-sort-btn:focus-visible { opacity: 1; outline: 2px solid var(--mdv-accent); }
+code.mdv-copyable:focus-visible { outline: 2px solid var(--mdv-accent); }

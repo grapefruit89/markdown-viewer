@@ -1,6 +1,10 @@
 
 var scroll = (() => {
   function onload (done) {
+    // Hard fallback: never leave the page invisible.
+    var finished = false
+    var finish = () => { if (!finished) { finished = true; done() } }
+    setTimeout(finish, 1500)
     Promise.all([
       new Promise((resolve) => {
         var timeout = setInterval(() => {
@@ -20,11 +24,14 @@ var scroll = (() => {
             new Promise((resolve) => {
               var loaded = 0
               images.forEach((img) => {
-                img.addEventListener('load', () => {
-                  if (++loaded === images.length) {
-                    resolve()
-                  }
-                }, {once: true})
+                var count = () => {
+                  if (++loaded === images.length) resolve()
+                }
+                if (img.complete) count()
+                else {
+                  img.addEventListener('load', count, {once: true})
+                  img.addEventListener('error', count, {once: true})
+                }
               })
             }),
             new Promise((resolve) => setTimeout(resolve, 500))
@@ -68,7 +75,7 @@ var scroll = (() => {
           }, 50)
         }
       })
-    ]).then(done)
+    ]).then(finish)
   }
   function listen (container, done) {
     var listener = /html|body/i.test(container.nodeName) ? window : container
@@ -79,7 +86,7 @@ var scroll = (() => {
     })
   }
   function get (container, prefix, offset) {
-    var key = prefix + location.origin + location.pathname
+    var key = prefix + location.origin + location.pathname + location.search + (state.raw ? '|raw' : '|rendered')
     if (offset) {
       container.scrollTop = offset
       return
@@ -94,7 +101,7 @@ var scroll = (() => {
     }
   }
   function set (container, prefix) {
-    var key = prefix + location.origin + location.pathname
+    var key = prefix + location.origin + location.pathname + location.search + (state.raw ? '|raw' : '|rendered')
     listen(container, () => {
       try {
         localStorage.setItem(key, container.scrollTop)

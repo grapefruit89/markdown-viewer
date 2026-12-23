@@ -590,7 +590,10 @@ var markCopyableCodes = (root) => {
     if (code.closest('pre, .mdv-meta-raw, a')) return
     if (code.classList.contains('mdv-copyable')) return
     code.classList.add('mdv-copyable')
-    code.setAttribute('title', 'Klicken zum Kopieren')
+    code.setAttribute('title', 'Alt+Klick oder Enter: kopieren')
+    code.setAttribute('tabindex', '0')
+    code.setAttribute('role', 'button')
+    code.setAttribute('aria-label', 'Code kopieren: ' + (code.textContent || '').slice(0, 60))
   })
 }
 
@@ -659,26 +662,84 @@ var checkLocalLinks = (root) => {
   })
 }
 
+var mdvCellValue = (text) => {
+  var t = String(text || '').trim()
+  var date = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(t)
+  if (date) return {kind: 'date', value: Date.UTC(+date[3], +date[2] - 1, +date[1])}
+  var iso = /^\d{4}-\d{2}-\d{2}/.test(t) ? Date.parse(t) : NaN
+  if (!isNaN(iso)) return {kind: 'date', value: iso}
+  var num = t.replace(/[\s\u00a0]/g, '').replace(/€|EUR|%$/g, '')
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(num)) num = num.replace(/\./g, '').replace(',', '.')
+  else if (/^-?\d+,\d+$/.test(num)) num = num.replace(',', '.')
+  if (/^-?\d+(\.\d+)?$/.test(num)) return {kind: 'number', value: parseFloat(num)}
+  return {kind: 'text', value: t}
+}
+var mdvCompareCells = (a, b) => {
+  var av = mdvCellValue(a)
+  var bv = mdvCellValue(b)
+  if (av.kind !== 'text' && av.kind === bv.kind) return av.value - bv.value
+  if (av.kind !== 'text' && bv.kind === 'text') return -1
+  if (av.kind === 'text' && bv.kind !== 'text') return 1
+  return String(av.value).localeCompare(String(bv.value), 'de',
+    {numeric: true, sensitivity: 'base'})
+}
 var sortTableByHeader = (th) => {
   var table = th.closest ? th.closest('table') : null
   if (!table) return
   var tbody = table.querySelector('tbody')
   if (!tbody) return
-  var rows = Array.from(tbody.querySelectorAll('tr'))
-  if (rows.length < 2) return
+  var allRows = Array.from(tbody.querySelectorAll('tr'))
+  if (allRows.length < 2) return
+  if (!table.dataset.mdvOriginalOrder) {
+    allRows.forEach((row, i) => { row.dataset.mdvOrder = i })
+    table.dataset.mdvOriginalOrder = '1'
+  }
+  var isSummary = (row) =>
+    /summe|gesamt|total/i.test(row.textContent || '')
+  var rows = allRows.filter((row) => !isSummary(row))
+  var summary = allRows.filter(isSummary)
   var col = th.cellIndex
-  var nextDir = th.classList.contains('mdv-sort-asc') ? 'desc' : 'asc'
+  var nextDir = th.classList.contains('mdv-sort-asc') ? 'desc'
+    : th.classList.contains('mdv-sort-desc') ? 'none' : 'asc'
   Array.from(table.querySelectorAll('thead th')).forEach((head) => {
     head.classList.remove('mdv-sort-asc', 'mdv-sort-desc')
+    head.removeAttribute('aria-sort')
   })
-  th.classList.add('mdv-sort-' + nextDir)
-  rows.sort((a, b) => {
-    var av = a.children[col] ? (a.children[col].textContent || '').trim() : ''
-    var bv = b.children[col] ? (b.children[col].textContent || '').trim() : ''
-    var cmp = av.localeCompare(bv, 'de', {numeric: true, sensitivity: 'base'})
-    return nextDir === 'asc' ? cmp : -cmp
+  if (nextDir === 'none') {
+    rows.sort((a, b) => (+a.dataset.mdvOrder) - (+b.dataset.mdvOrder))
+  }
+  else {
+    th.classList.add('mdv-sort-' + nextDir)
+    th.setAttribute('aria-sort', nextDir === 'asc' ? 'ascending' : 'descending')
+    var cellAt = (row) => {
+      var index = 0
+      for (var cell of row.children) {
+        if (index + cell.colSpan > col) return cell
+        index += cell.colSpan
+      }
+      return null
+    }
+    rows.sort((a, b) => {
+      var cmp = mdvCompareCells(
+        cellAt(a) ? cellAt(a).textContent : '',
+        cellAt(b) ? cellAt(b).textContent : '')
+      return nextDir === 'asc' ? cmp : -cmp
+    })
+  }
+  rows.concat(summary).forEach((row) => tbody.appendChild(row))
+}
+var markSortableTables = (root) => {
+  Array.from(root.querySelectorAll('thead th')).forEach((th) => {
+    if (th.querySelector('.mdv-sort-btn')) return
+    var btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'mdv-sort-btn'
+    btn.textContent = '↕'
+    btn.title = 'Spalte sortieren'
+    btn.setAttribute('aria-label',
+      'Spalte ' + (th.textContent || '').trim() + ' sortieren')
+    th.appendChild(btn)
   })
-  rows.forEach((row) => tbody.appendChild(row))
 }
 
 var markLocalFileLinks = (root) => {
@@ -699,6 +760,7 @@ var enhanceRendered = (root) => {
   renderCallouts(root)
   markLocalFileLinks(root)
   Array.from(root.querySelectorAll('table')).forEach((table) => table.classList.add('mdv-table'))
+  markSortableTables(root)
   colorizeColors(root)
   linkifySystemPaths(root)
   markCopyableCodes(root)
@@ -897,11 +959,16 @@ var scrollToAnchor = (id, highlight) => {
     highlightTargets = [target]
   }
   var rect = target.getBoundingClientRect()
-  var targetTop = rect.top + window.scrollY + rect.height / 2
   var viewport = window.innerHeight || document.documentElement.clientHeight
   var maxScroll = Math.max(0, document.documentElement.scrollHeight - viewport)
-  var top = Math.min(maxScroll, Math.max(0, targetTop - viewport / 2))
-  window.scrollTo({top: top, behavior: 'smooth'})
+  // Center only table rows; headings land near the top like native anchors.
+  var isRow = target.tagName === 'TR'
+  var targetTop = rect.top + window.scrollY + (isRow ? rect.height / 2 : 0)
+  var top = Math.min(maxScroll, Math.max(0,
+    isRow ? targetTop - viewport / 2 : targetTop - 16))
+  var reduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({top: top, behavior: reduced ? 'auto' : 'smooth'})
   if (highlight) highlightAnchorTarget(highlightTargets)
   return true
 }
@@ -1021,6 +1088,15 @@ document.addEventListener('copy', (e) => {
     e.preventDefault()
   }
 })
+document.addEventListener('keydown', (e) => {
+  var code = e.target && e.target.closest ? e.target.closest('#_html code.mdv-copyable') : null
+  if (!code || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  code.classList.add('mdv-copied')
+  code.setAttribute('aria-label', 'Code kopiert')
+  setTimeout(() => code.classList.remove('mdv-copied'), 900)
+  copyTextToClipboard(code.textContent || '')
+})
 document.addEventListener('click', (e) => {
   var pathLink = e.target && e.target.closest ? e.target.closest('a.mdv-path-link') : null
   if (pathLink) {
@@ -1030,7 +1106,8 @@ document.addEventListener('click', (e) => {
     return
   }
   var copyCode = e.target && e.target.closest ? e.target.closest('#_html code.mdv-copyable') : null
-  if (copyCode && !(e.target.closest && e.target.closest('a'))) {
+  var selection = window.getSelection ? String(window.getSelection()) : ''
+  if (copyCode && e.altKey && !selection && !(e.target.closest && e.target.closest('a'))) {
     e.preventDefault()
     e.stopImmediatePropagation()
     var copyText = copyCode.textContent || ''
@@ -1039,10 +1116,10 @@ document.addEventListener('click', (e) => {
     copyTextToClipboard(copyText)
     return
   }
-  var sortHeader = e.target && e.target.closest ? e.target.closest('#_html thead th') : null
-  if (sortHeader) {
+  var sortBtn = e.target && e.target.closest ? e.target.closest('#_html .mdv-sort-btn') : null
+  if (sortBtn) {
     e.preventDefault()
-    sortTableByHeader(sortHeader)
+    sortTableByHeader(sortBtn.closest('th'))
     return
   }
   var a = e.target && e.target.closest ? e.target.closest('#_toc a') : null
@@ -1055,7 +1132,7 @@ document.addEventListener('click', (e) => {
           e.preventDefault()
           pinTocActive(a)
           try {
-            history.replaceState(null, '', href)
+            history.pushState(null, '', href)
           }
           catch (err) {}
           return
@@ -1068,7 +1145,7 @@ document.addEventListener('click', (e) => {
         e.preventDefault()
         pinTocActive(a)
         try {
-          history.replaceState(null, '', href)
+          history.pushState(null, '', href)
         }
         catch (err) {}
         return
@@ -1085,7 +1162,7 @@ document.addEventListener('click', (e) => {
   if (scrollToAnchor(contentId, true)) {
     e.preventDefault()
     try {
-      history.replaceState(null, '', contentHref)
+      history.pushState(null, '', contentHref)
     }
     catch (err) {}
   }
@@ -1961,7 +2038,9 @@ function mount () {
           title: label,
           'aria-label': label,
           onclick: () => {
-            sendRuntimeMessage({message: 'popup.raw', raw: !state.raw})
+            state.raw = !state.raw
+            m.redraw()
+            sendRuntimeMessage({message: 'popup.raw', raw: state.raw})
           }
         }, '</>'))
 
@@ -2051,7 +2130,7 @@ function mount () {
 var anchors = (html) =>
   html.replace(/(<h[1-6] id="(.*?)">)/g, (header, _, id) =>
     header +
-    '<a class="anchor" name="' + id + '" href="#' + id + '" aria-hidden="true"></a>'
+    '<a class="anchor" name="' + id + '" href="#' + id + '" aria-label="Link zu diesem Abschnitt">#</a>'
   )
 
 var toc = (() => {

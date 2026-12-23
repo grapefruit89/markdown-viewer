@@ -51,8 +51,10 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
       sendResponse({enabled: state.enabled})
     }
     else if (req.message === 'popup.enabled') {
-      set({enabled: req.enabled !== false})
-      sendResponse()
+      set({enabled: req.enabled !== false}).then(
+        () => sendResponse({ok: true}),
+        (err) => sendResponse({ok: false, error: String(err && err.message ? err.message : err)}))
+      return true
     }
     else if (req.message === 'popup.colorMode') {
       set({colorMode: req.colorMode})
@@ -101,7 +103,7 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
 
     // settings view
     else if (req.message === 'options.settings') {
-      sendResponse(state.settings)
+      sendResponse(Object.assign({}, state.settings, {colorMode: state.colorMode || 'auto'}))
     }
     // settings options
     else if (req.message === 'options.icon') {
@@ -127,11 +129,13 @@ md.messages = ({storage: {defaults, state, set, ready}, compilers, xhr, webreque
   }
 
   function notifyContent (req, res) {
-    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-      if (!tabs || !tabs[0]) return
-      chrome.tabs.sendMessage(tabs[0].id, req, (response) => {
-        void chrome.runtime.lastError
-        if (res) res(response)
+    chrome.tabs.query({}, (tabs) => {
+      ;(tabs || []).forEach((tab) => {
+        if (!tab.id) return
+        chrome.tabs.sendMessage(tab.id, req, (response) => {
+          void chrome.runtime.lastError
+          if (res) res(response)
+        })
       })
     })
   }

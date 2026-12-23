@@ -137,7 +137,7 @@ md.detect = ({storage: {state, ready}, inject}) => {
     var origin = originFor(location)
     if (!origin) return undefined
 
-    if (!pathMatches(origin, location)) return undefined
+    if (origin.path !== false && !pathMatches(origin, location)) return undefined
 
     var format = mdvFormatForUrl(url)
     if (!format) return undefined
@@ -148,7 +148,7 @@ md.detect = ({storage: {state, ready}, inject}) => {
     }
 
     // HTTP/HTTPS: extension and Content-Type must agree.
-    if (!headerCompatible(format, content)) return undefined
+    if (origin.header !== false && !headerCompatible(format, content)) return undefined
 
     return origin
   }

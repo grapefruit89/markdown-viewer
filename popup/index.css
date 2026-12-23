@@ -190,3 +190,6 @@ body {
   margin: 8px 0 0;
   color: var(--mdv-text-muted);
 }
+.open-options{width:100%;padding:10px 16px;border:0;border-top:1px solid var(--mdv-border);background:transparent;color:var(--mdv-accent);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.open-options:hover,.open-options:focus-visible{text-decoration:underline;outline:none}
+.popup-error{margin:0;padding:8px 16px;color:#b91c1c;font-size:12px}
