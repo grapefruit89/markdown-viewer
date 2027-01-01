@@ -605,6 +605,22 @@ var markCopyableCodes = (root) => {
   })
 }
 
+var markCodeBlockCopyButtons = (root) => {
+  if (!root) return
+  Array.from(root.querySelectorAll('pre > code')).forEach((code) => {
+    var pre = code.parentElement
+    if (!pre || pre.querySelector(':scope > .mdv-code-copy-btn')) return
+    pre.classList.add('mdv-code-block')
+    var btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'mdv-code-copy-btn'
+    btn.textContent = 'Kopieren'
+    btn.title = 'Code kopieren'
+    btn.setAttribute('aria-label', 'Codeblock kopieren')
+    pre.appendChild(btn)
+  })
+}
+
 var copyTextToClipboard = (text, done) => {
   var finish = () => {
     if (done) {
@@ -772,6 +788,7 @@ var enhanceRendered = (root) => {
   colorizeColors(root)
   linkifySystemPaths(root)
   markCopyableCodes(root)
+  markCodeBlockCopyButtons(root)
   checkLocalLinks(root)
 }
 
@@ -1122,6 +1139,24 @@ document.addEventListener('click', (e) => {
     copyCode.classList.add('mdv-copied')
     setTimeout(() => copyCode.classList.remove('mdv-copied'), 900)
     copyTextToClipboard(copyText)
+    return
+  }
+  var codeCopyBtn = e.target && e.target.closest ? e.target.closest('#_html .mdv-code-copy-btn') : null
+  if (codeCopyBtn) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    var blockCode = codeCopyBtn.parentElement &&
+      codeCopyBtn.parentElement.querySelector(':scope > code')
+    if (!blockCode) return
+    var originalLabel = codeCopyBtn.textContent
+    copyTextToClipboard((blockCode.textContent || '').replace(/\n$/, ''), () => {
+      codeCopyBtn.textContent = 'Kopiert ✓'
+      codeCopyBtn.classList.add('mdv-copied')
+      setTimeout(() => {
+        codeCopyBtn.textContent = originalLabel
+        codeCopyBtn.classList.remove('mdv-copied')
+      }, 1400)
+    })
     return
   }
   var sortBtn = e.target && e.target.closest ? e.target.closest('#_html .mdv-sort-btn') : null
