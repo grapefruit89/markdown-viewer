@@ -28,3 +28,14 @@ test('#18 detect respects header/path switches', () => {
   assert.match(detect, /origin\.path !== false/)
   assert.match(detect, /origin\.header !== false/)
 })
+
+test('#64 code block copy button: hover/focus, feedback, print hidden', () => {
+  const css = readFileSync(new URL('../content/index.css', import.meta.url), 'utf8')
+  assert.match(content, /markCodeBlockCopyButtons/)
+  assert.match(content, /mdv-code-copy-btn/)
+  assert.match(content, /Kopiert ✓/)
+  assert.match(content, /blockCode\.textContent/)
+  assert.match(css, /pre\.mdv-code-block:hover \.mdv-code-copy-btn/)
+  assert.match(css, /focus-within \.mdv-code-copy-btn/)
+  assert.match(css, /@media print \{[^}]*\.mdv-code-copy-btn \{ display: none; \}/s)
+})

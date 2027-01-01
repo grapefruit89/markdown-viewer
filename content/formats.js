@@ -24,6 +24,11 @@ var MDV_LANGUAGE_BY_EXTENSION = {
   cjs: 'javascript',
   py: 'python',
   toml: 'toml',
+  css: 'css',
+  go: 'go',
+  rs: 'rust',
+  html: 'markup',
+  htm: 'markup',
 }
 
 var MDV_FORMAT_BY_LANGUAGE = {
@@ -35,6 +40,10 @@ var MDV_FORMAT_BY_LANGUAGE = {
   javascript: {kind: 'source', language: 'javascript'},
   python: {kind: 'source', language: 'python'},
   toml: {kind: 'source', language: 'toml'},
+  css: {kind: 'source', language: 'css'},
+  go: {kind: 'source', language: 'go'},
+  rust: {kind: 'source', language: 'rust'},
+  markup: {kind: 'source', language: 'markup'},
 }
 
 var MDV_DEFAULT_MATCH = '\\.(?:' +
@@ -50,6 +59,10 @@ var MDV_PRISM_FILES = {
   javascript: '/vendor/prism/prism-javascript.min.js',
   python: '/vendor/prism/prism-python.min.js',
   toml: '/vendor/prism/prism-toml.min.js',
+  css: '/vendor/prism/prism-css.min.js',
+  go: '/vendor/prism/prism-go.min.js',
+  rust: '/vendor/prism/prism-rust.min.js',
+  // markup/html is already in the Prism core bundle; no file to load.
 }
 
 function mdvFormatForUrl (url) {

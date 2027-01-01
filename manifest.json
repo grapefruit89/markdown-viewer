@@ -75,7 +75,12 @@
         "file:///*.jsonc",
         "file:///*.zsh",
         "file:///*.cjs",
-        "file:///*.toml"
+        "file:///*.toml",
+        "file:///*.css",
+        "file:///*.go",
+        "file:///*.rs",
+        "file:///*.html",
+        "file:///*.htm"
       ],
       "js": [
         "/content/formats.js",

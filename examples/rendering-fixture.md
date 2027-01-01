@@ -69,17 +69,25 @@ Gebündelte Sprache (JavaScript, wird gehighlightet):
 const x = 1
 ```
 
-Nicht gebündelte Sprache (Go, degradiert zu Plaintext, keine Endlosschleife):
+Gebündelte Sprachen (#66: CSS, Go, Rust, HTML):
+
+```css
+.mdv { color: var(--mdv-accent); }
+```
 
 ```go
 package main
 ```
 
-Ebenfalls nicht gebündelt (Rust, TypeScript):
-
 ```rust
 fn main() {}
 ```
+
+```html
+<p class="mdv">Hallo</p>
+```
+
+Nicht gebündelte Sprache (TypeScript, degradiert zu Plaintext, keine Endlosschleife):
 
 ```ts
 const y: number = 2
