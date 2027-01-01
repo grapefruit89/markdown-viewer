@@ -8,6 +8,13 @@
       !Prism.plugins.autoloader) return
   var requested = {}
   Prism.plugins.autoloader.addScript = (language, done) => {
+    // HTML is Prism's markup grammar, already in the core bundle (#66).
+    if ((language === 'html' || language === 'xml' || language === 'svg') &&
+        Prism.languages.markup) {
+      if (!Prism.languages[language]) Prism.languages[language] = Prism.languages.markup
+      if (done) done()
+      return
+    }
     var known = typeof MDV_PRISM_FILES !== 'undefined' &&
       Object.prototype.hasOwnProperty.call(MDV_PRISM_FILES, language)
     if (!known) {

@@ -69,11 +69,11 @@ test('#21 unknown Prism language degrades once, no message loop', () => {
     new URL('../content/prism.js', import.meta.url), 'utf8'), context)
   let done = 0
   for (let i = 0; i < 5; i++) {
-    context.Prism.plugins.autoloader.addScript('go', () => done++)
+    context.Prism.plugins.autoloader.addScript('typescript', () => done++)
   }
   assert.equal(messages, 0)
   assert.equal(done, 5)
-  assert.deepEqual({...context.Prism.languages.go}, {})
+  assert.deepEqual({...context.Prism.languages.typescript}, {})
   // Known language is requested exactly once.
   for (let i = 0; i < 3; i++) {
     context.Prism.plugins.autoloader.addScript('javascript', () => {})
@@ -86,4 +86,30 @@ test('#21 prism bridge is defensive without autoloader', () => {
   vm.createContext(context)
   vm.runInContext(readFileSync(
     new URL('../content/prism.js', import.meta.url), 'utf8'), context)
+})
+
+test('#66 Prism CSS/Go/Rust bundled, HTML via markup core', () => {
+  const formats = readFileSync(new URL('../content/formats.js', import.meta.url), 'utf8')
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'))
+  const hashes = readFileSync(new URL('../build/vendor-sha256.txt', import.meta.url), 'utf8')
+  for (const lang of ['css', 'go', 'rust']) {
+    assert.match(formats, new RegExp(lang + ": '/vendor/prism/prism-" + lang + "\\.min\\.js'"))
+    assert.match(hashes, new RegExp('vendor/prism/prism-' + lang + '\\.min\\.js'))
+  }
+  const matches = manifest.content_scripts[0].matches.join(' ')
+  for (const ext of ['css', 'go', 'rs', 'html', 'htm']) {
+    assert.match(matches, new RegExp('\\.' + ext + '(?: |$)'))
+  }
+  const context = {
+    console,
+    MDV_PRISM_FILES: {},
+    Prism: {languages: {markup: {tag: {}}}, plugins: {autoloader: {}}},
+    chrome: {runtime: {lastError: undefined, sendMessage: () => { throw new Error('no request') }}},
+  }
+  vm.createContext(context)
+  vm.runInContext(readFileSync(new URL('../content/prism.js', import.meta.url), 'utf8'), context)
+  let done = 0
+  context.Prism.plugins.autoloader.addScript('html', () => done++)
+  assert.equal(done, 1)
+  assert.equal(context.Prism.languages.html, context.Prism.languages.markup)
 })
